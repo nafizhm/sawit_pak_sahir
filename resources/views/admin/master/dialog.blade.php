@@ -1,0 +1,1 @@
+<div class="modal fade" id="master-modal" data-index-url="{{ route('master.index', $master) }}" tabindex="-1" aria-labelledby="master-modal-title" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"></div></div></div>

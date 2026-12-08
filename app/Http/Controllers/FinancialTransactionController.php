@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\FinancialTransaction;
+use App\Models\TransactionCategory;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
+
+class FinancialTransactionController extends Controller
+{
+    public function index(Request $request): View
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'read']);
+        $date = $this->selectedDate($request);
+        $transactions = FinancialTransaction::with(['category', 'plot.estate', 'salePayment'])->whereDate('transaction_date', $date)->latest('id')->get();
+        $income = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'income')->sum('amount');
+        $expense = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'expense')->sum('amount');
+
+        return view($request->ajax() ? 'admin.finance.transaction-list' : 'admin.finance.transactions', [
+            'date' => $date, 'transactions' => $transactions,
+            'income' => $income, 'expense' => $expense, 'balance' => $income - $expense,
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'create']);
+
+        return $this->form(new FinancialTransaction(['transaction_date' => $this->selectedDate($request)]));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'create']);
+
+        return $this->save($request, new FinancialTransaction);
+    }
+
+    public function edit(FinancialTransaction $transaction): View
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'update']);
+
+        return $this->form($transaction);
+    }
+
+    public function update(Request $request, FinancialTransaction $transaction): JsonResponse
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'update']);
+
+        return $this->save($request, $transaction);
+    }
+
+    public function destroy(FinancialTransaction $transaction): JsonResponse
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'delete']);
+        $path = DB::transaction(function () use ($transaction): ?string {
+            $transaction = FinancialTransaction::lockForUpdate()->findOrFail($transaction->id);
+            if ($transaction->harvest_sale_id !== null) {
+                throw ValidationException::withMessages(['transaction' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
+            }
+            if ($transaction->salePayment()->exists()) {
+                throw ValidationException::withMessages(['transaction' => 'Kelola pembayaran ini melalui menu Penjualan Hasil Panen.']);
+            }
+            $path = $transaction->attachment_path;
+            $transaction->delete();
+
+            return $path;
+        });
+        if ($path) {
+            Storage::disk('local')->delete($path);
+        }
+
+        return response()->json(['message' => 'Transaksi berhasil dihapus.']);
+    }
+
+    public function attachment(FinancialTransaction $transaction): BinaryFileResponse
+    {
+        Gate::authorize('menu-access', ['finance_transactions', 'read']);
+        abort_unless($transaction->attachment_path && Storage::disk('local')->exists($transaction->attachment_path), 404);
+
+        return response()->file(Storage::disk('local')->path($transaction->attachment_path), [
+            'Content-Type' => $transaction->attachment_mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function selectedDate(Request $request): string
+    {
+        return $request->validate(['date' => 'sometimes|required|date_format:Y-m-d'])['date'] ?? today()->toDateString();
+    }
+
+    private function form(FinancialTransaction $transaction): View
+    {
+        return view('admin.finance.modal', [
+            'item' => $transaction, 'title' => $transaction->exists ? 'Edit Transaksi' : 'Tambah Transaksi',
+            'action' => $transaction->exists ? route('finance.transactions.update', $transaction) : route('finance.transactions.store'),
+            'fields' => 'admin.finance.transaction-fields',
+            'categories' => TransactionCategory::where('active', true)->orWhere('id', $transaction->transaction_category_id)->orderBy('type')->orderBy('name')->get(),
+        ]);
+    }
+
+    private function save(Request $request, FinancialTransaction $transaction): JsonResponse
+    {
+        if (is_string($request->input('amount')) && preg_match('/^\d{1,3}(\.\d{3})+$/D', $request->input('amount'))) {
+            $request->merge(['amount' => str_replace('.', '', $request->input('amount'))]);
+        }
+        $data = $request->validate([
+            'transaction_type' => ['required', Rule::in(array_keys(TransactionCategory::TYPES))],
+            'transaction_date' => 'required|date_format:Y-m-d',
+            'transaction_category_id' => 'required|integer|exists:transaction_categories,id',
+            'amount' => 'required|integer|min:1|max:999999999999',
+            'description' => 'required|string|max:500',
+            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+        ], [], ['transaction_type' => 'jenis transaksi', 'transaction_date' => 'tanggal', 'transaction_category_id' => 'kategori', 'amount' => 'nominal', 'description' => 'keterangan', 'attachment' => 'lampiran']);
+
+        $type = $data['transaction_type'];
+        unset($data['transaction_type'], $data['attachment']);
+        $newPath = null;
+        $oldPath = null;
+        $file = $request->file('attachment');
+        if ($file) {
+            $newPath = $file->store('transaction-attachments', 'local');
+            if (! $newPath) {
+                throw ValidationException::withMessages(['attachment' => 'Lampiran gagal disimpan. Silakan coba lagi.']);
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($request, $transaction, $data, $type, $file, $newPath, &$oldPath): void {
+                $category = TransactionCategory::lockForUpdate()->findOrFail($data['transaction_category_id']);
+                $transaction = $transaction->exists ? FinancialTransaction::lockForUpdate()->findOrFail($transaction->id) : $transaction;
+                if ($transaction->exists && $transaction->harvest_sale_id !== null) {
+                    throw ValidationException::withMessages(['transaction' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
+                }
+                if ($transaction->exists && $transaction->salePayment()->exists()) {
+                    throw ValidationException::withMessages(['transaction' => 'Kelola pembayaran ini melalui menu Penjualan Hasil Panen.']);
+                }
+                if (! $category->active && $transaction->transaction_category_id !== $category->id) {
+                    throw ValidationException::withMessages(['transaction_category_id' => 'Pilih kategori aktif untuk transaksi baru.']);
+                }
+                if ($category->type !== $type) {
+                    throw ValidationException::withMessages(['transaction_category_id' => 'Kategori tidak sesuai dengan jenis transaksi yang dipilih.']);
+                }
+                if ($transaction->plot_id && $category->type !== 'expense') {
+                    throw ValidationException::withMessages(['transaction_category_id' => 'Biaya operasional harus tetap menggunakan kategori pengeluaran.']);
+                }
+                if (! $transaction->exists) {
+                    $transaction->created_by = $request->user()->id;
+                }
+                if ($newPath) {
+                    $oldPath = $transaction->attachment_path;
+                    $transaction->attachment_path = $newPath;
+                    $transaction->attachment_mime = $file->getMimeType();
+                }
+                $transaction->fill($data)->save();
+            });
+        } catch (Throwable $exception) {
+            if ($newPath) {
+                Storage::disk('local')->delete($newPath);
+            }
+            throw $exception;
+        }
+        if ($oldPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return response()->json(['message' => 'Transaksi berhasil disimpan.']);
+    }
+}

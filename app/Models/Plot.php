@@ -29,4 +29,9 @@ class Plot extends Model
     {
         return $this->hasMany(Assignment::class);
     }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(FinancialTransaction::class);
+    }
 }

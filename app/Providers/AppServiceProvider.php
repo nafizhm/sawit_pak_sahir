@@ -22,5 +22,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('manage-plantation', fn (User $user): bool => $user->is_super_admin === true);
+        Gate::define('enter-application', fn (User $user): bool => $user->canSignIn());
+        Gate::define('menu-access', fn (User $user, string $menu, string $action = 'read'): bool => $user->hasMenuAccess($menu, $action));
     }
 }

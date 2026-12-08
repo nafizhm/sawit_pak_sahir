@@ -13,7 +13,7 @@
             <span>{{ config('app.name') }}</span>
         </div>
         <h1>Masuk</h1>
-        <p class="muted">Masuk ke panel pemilik perkebunan.</p>
+        <p class="muted">Masuk dengan akun pemilik, admin, pengawas, atau pekerja.</p>
         <form method="post" action="{{ route('login.store') }}">
             @csrf
             <label for="username">Username</label>

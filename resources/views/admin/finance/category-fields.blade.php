@@ -1,0 +1,4 @@
+<div class="full"><label for="category-name">Nama Kategori</label><input id="category-name" name="name" maxlength="100" value="{{ $item->name }}" required autofocus></div>
+<div><label for="category-type">Jenis</label><select id="category-type" name="type" required>@foreach(\App\Models\TransactionCategory::TYPES as $key => $label)<option value="{{ $key }}" @selected($item->type === $key)>{{ $label }}</option>@endforeach</select></div>
+<div><label for="category-active">Status</label><select id="category-active" name="active"><option value="1" @selected($item->active ?? true)>Aktif</option><option value="0" @selected($item->exists && !$item->active)>Nonaktif</option></select></div>
+<p class="muted small full">Kategori yang sudah dipakai tidak dapat dihapus atau diganti jenisnya. Gunakan status Nonaktif bila tidak diperlukan lagi.</p>

@@ -8,7 +8,9 @@
             <a class="back-link" href="{{ route('master.index', $master) }}">{{ $title }}</a>
             <h1>{{ $master === 'penugasan' ? $item->worker->name : $item->name }}</h1>
         </div>
-        <a class="button secondary" href="{{ route('master.edit', [$master, $item->id]) }}">Edit</a>
+        @can('menu-access', ['master_'.$master, 'update'])
+            <button class="btn btn-outline-primary" type="button" data-toggle="modal" data-target="#master-modal" data-url="{{ route('master.edit', [$master, $item->id]) }}">Edit</button>
+        @endcan
     </div>
 
     <section class="panel">
@@ -23,6 +25,7 @@
                         'estate_id' => $item->estate->name,
                         'plot_id' => $item->plot->estate->name.' / '.$item->plot->name,
                         'worker_id' => $item->worker->name,
+                        'supervisor_id' => $item->supervisor?->name ?? 'Belum dipilih',
                         'starts_on', 'ends_on' => $item->{$field}?->format('d/m/Y') ?? '—',
                         'area' => number_format((float) $item->area, 2, ',', '.'),
                         default => $item->{$field} ?? '—',
@@ -35,7 +38,7 @@
         </dl>
     </section>
 
-    @if ($master === 'penugasan' && $item->status() === 'Berjalan' && (!$item->ends_on || $item->ends_on->gt(today())))
+    @if ($master === 'penugasan' && auth()->user()->can('menu-access', ['master_penugasan', 'update']) && $item->status() === 'Berjalan' && (!$item->ends_on || $item->ends_on->gt(today())))
         <details class="panel end-panel" @if($errors->has('ends_on')) open @endif>
             <summary>Akhiri Penugasan</summary>
             <form method="post" action="{{ route('assignment.end', $item->id) }}">
@@ -68,4 +71,6 @@
             @include('admin.pagination', ['paginator' => $assignments])
         </section>
     @endif
+    @include('admin.master.dialog')
+    @include('admin.master.assets', ['usesDataTable' => false])
 @endsection

@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['plot_id', 'worker_id', 'starts_on', 'ends_on', 'notes'])]
+#[Fillable(['plot_id', 'worker_id', 'supervisor_id', 'starts_on', 'ends_on', 'notes'])]
 class Assignment extends Model
 {
     /** @use HasFactory<AssignmentFactory> */
@@ -28,6 +29,16 @@ class Assignment extends Model
     public function worker(): BelongsTo
     {
         return $this->belongsTo(Worker::class);
+    }
+
+    public function supervisor(): BelongsTo
+    {
+        return $this->belongsTo(Supervisor::class);
+    }
+
+    public function harvests(): HasMany
+    {
+        return $this->hasMany(Harvest::class);
     }
 
     public function scopeOnDate(Builder $query, string $date): Builder

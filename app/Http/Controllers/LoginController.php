@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,7 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['username' => "Terlalu banyak percobaan. Coba lagi dalam {$seconds} detik."]);
         }
 
-        if (! Auth::attempt($credentials + ['is_super_admin' => true])) {
+        if (! Auth::attemptWhen($credentials, fn (User $user): bool => $user->canSignIn())) {
             RateLimiter::hit($key, 60);
             throw ValidationException::withMessages(['username' => 'Username atau kata sandi salah.']);
         }
@@ -40,7 +41,7 @@ class LoginController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route($request->user()->hasMenuAccess('dashboard') ? 'dashboard' : 'home'));
     }
 
     public function destroy(Request $request): RedirectResponse

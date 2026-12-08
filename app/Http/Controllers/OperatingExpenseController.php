@@ -1,0 +1,201 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Assignment;
+use App\Models\FinancialTransaction;
+use App\Models\Plot;
+use App\Models\TransactionCategory;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
+
+class OperatingExpenseController extends Controller
+{
+    public function index(Request $request): View
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'read']);
+        $request->mergeIfMissing(['date_from' => today()->startOfMonth()->toDateString(), 'date_to' => today()->toDateString()]);
+        $filters = $request->validate(['plot_id' => 'nullable|integer', 'date_from' => 'required|date_format:Y-m-d', 'date_to' => 'required|date_format:Y-m-d|after_or_equal:date_from']);
+        if (! empty($filters['plot_id'])) {
+            $this->plots($request->user())->findOrFail($filters['plot_id']);
+        }
+        $query = $this->query($request->user())->whereDate('transaction_date', '>=', $filters['date_from'])->whereDate('transaction_date', '<=', $filters['date_to'])
+            ->when($filters['plot_id'] ?? null, fn (Builder $query, $id) => $query->where('plot_id', $id));
+
+        return view($request->ajax() ? 'admin.operating-expenses.list' : 'admin.operating-expenses.index', [
+            'filters' => $filters, 'plots' => $this->plots($request->user())->orderBy('name')->get(),
+            'total' => (int) (clone $query)->sum('amount'), 'count' => (clone $query)->count(),
+            'expenses' => $query->latest('transaction_date')->latest('id')->paginate(15)->withQueryString(),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'create']);
+
+        return $this->form($request, new FinancialTransaction(['transaction_date' => today()->toDateString()]));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'create']);
+
+        return $this->save($request, new FinancialTransaction);
+    }
+
+    public function edit(Request $request, int $expense): View
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'update']);
+
+        return $this->form($request, $this->query($request->user())->findOrFail($expense));
+    }
+
+    public function update(Request $request, int $expense): JsonResponse
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'update']);
+
+        return $this->save($request, $this->query($request->user())->findOrFail($expense));
+    }
+
+    public function destroy(Request $request, int $expense): JsonResponse
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'delete']);
+        $item = $this->query($request->user())->findOrFail($expense);
+        $path = DB::transaction(function () use ($request, $item): ?string {
+            $item = $this->query($request->user())->lockForUpdate()->findOrFail($item->id);
+            if ($item->harvest_sale_id !== null) {
+                throw ValidationException::withMessages(['expense' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
+            }
+            $path = $item->attachment_path;
+            $item->delete();
+
+            return $path;
+        });
+        if ($path) {
+            Storage::disk('local')->delete($path);
+        }
+
+        return response()->json(['message' => 'Biaya operasional berhasil dihapus.']);
+    }
+
+    public function attachment(Request $request, int $expense): BinaryFileResponse
+    {
+        Gate::authorize('menu-access', ['operating_expenses', 'read']);
+        $item = $this->query($request->user())->findOrFail($expense);
+        abort_unless($item->attachment_path && Storage::disk('local')->exists($item->attachment_path), 404);
+
+        return response()->file(Storage::disk('local')->path($item->attachment_path), ['Content-Type' => $item->attachment_mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
+    private function query(User $user): Builder
+    {
+        $query = FinancialTransaction::with(['category', 'plot.estate', 'supervisor'])->whereNotNull('plot_id')->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
+        if (! $user->is_super_admin && $user->user_type === 'pengawas') {
+            $query->where('supervisor_id', $user->supervisor_id ?? 0);
+        }
+        if (! $user->is_super_admin && $user->user_type === 'pekerja') {
+            $query->whereHas('plot.assignments', fn (Builder $query) => $query->where('worker_id', $user->worker_id ?? 0));
+        }
+
+        return $query;
+    }
+
+    private function plots(User $user): Builder
+    {
+        $query = Plot::with('estate');
+        if (! $user->is_super_admin && $user->user_type === 'pengawas') {
+            $query->where(fn (Builder $query) => $query->whereHas('assignments', fn (Builder $query) => $query->where('supervisor_id', $user->supervisor_id ?? 0))
+                ->orWhereHas('expenses', fn (Builder $query) => $query->where('supervisor_id', $user->supervisor_id ?? 0)));
+        }
+        if (! $user->is_super_admin && $user->user_type === 'pekerja') {
+            $query->whereHas('assignments', fn (Builder $query) => $query->where('worker_id', $user->worker_id ?? 0));
+        }
+
+        return $query;
+    }
+
+    private function form(Request $request, FinancialTransaction $item): View
+    {
+        return view('admin.operating-expenses.modal', [
+            'item' => $item,
+            'plots' => $this->plots($request->user())->where(fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('active', true)->whereHas('estate', fn (Builder $query) => $query->where('active', true)))->orWhere('id', $item->plot_id))->orderBy('name')->get(),
+            'categories' => TransactionCategory::where('type', 'expense')->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $item->transaction_category_id))->orderBy('name')->get(),
+        ]);
+    }
+
+    private function save(Request $request, FinancialTransaction $item): JsonResponse
+    {
+        if (is_string($request->input('amount')) && preg_match('/^\d{1,3}(\.\d{3})+$/D', $request->input('amount'))) {
+            $request->merge(['amount' => str_replace('.', '', $request->input('amount'))]);
+        }
+        $data = $request->validate(['plot_id' => 'required|integer|exists:plots,id', 'transaction_category_id' => 'required|integer|exists:transaction_categories,id',
+            'transaction_date' => 'required|date_format:Y-m-d', 'amount' => 'required|integer|min:1|max:999999999999', 'description' => 'required|string|max:500',
+            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120'], [], ['plot_id' => 'bidang', 'transaction_category_id' => 'kategori biaya', 'transaction_date' => 'tanggal', 'amount' => 'nominal', 'description' => 'keterangan', 'attachment' => 'lampiran']);
+        unset($data['attachment']);
+        $file = $request->file('attachment');
+        $newPath = null;
+        $oldPath = null;
+        if ($file) {
+            $newPath = $file->store('transaction-attachments', 'local');
+            if (! $newPath) {
+                throw ValidationException::withMessages(['attachment' => 'Lampiran gagal disimpan.']);
+            }
+        }
+        try {
+            DB::transaction(function () use ($request, $item, $data, $file, $newPath, &$oldPath): void {
+                $plot = $this->plots($request->user())->lockForUpdate()->findOrFail($data['plot_id']);
+                $category = TransactionCategory::lockForUpdate()->findOrFail($data['transaction_category_id']);
+                if ($item->exists) {
+                    $item = $this->query($request->user())->lockForUpdate()->findOrFail($item->id);
+                    if ($item->harvest_sale_id !== null) {
+                        throw ValidationException::withMessages(['expense' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
+                    }
+                }
+                if ((! $plot->active || ! $plot->estate->active) && $item->plot_id !== $plot->id) {
+                    throw ValidationException::withMessages(['plot_id' => 'Pilih bidang dari lahan aktif.']);
+                }
+                if ($category->type !== 'expense' || (! $category->active && $item->transaction_category_id !== $category->id)) {
+                    throw ValidationException::withMessages(['transaction_category_id' => 'Pilih kategori pengeluaran yang aktif.']);
+                }
+                if (! $item->exists || $item->plot_id !== $plot->id || $item->transaction_date->toDateString() !== $data['transaction_date']) {
+                    $assignment = Assignment::where('plot_id', $plot->id)->onDate($data['transaction_date'])->first();
+                    if (! $request->user()->is_super_admin && $request->user()->user_type === 'pengawas' && $assignment?->supervisor_id !== $request->user()->supervisor_id) {
+                        throw ValidationException::withMessages(['plot_id' => 'Bidang ini tidak berada dalam pengawasan Anda pada tanggal tersebut.']);
+                    }
+                    $item->supervisor_id = $assignment?->supervisor_id;
+                }
+                if (! $item->exists) {
+                    $item->created_by = $request->user()->id;
+                }
+                $item->plot_id = $plot->id;
+                if ($newPath) {
+                    $oldPath = $item->attachment_path;
+                    $item->attachment_path = $newPath;
+                    $item->attachment_mime = $file->getMimeType();
+                }
+                $values = $data;
+                unset($values['plot_id']);
+                $item->fill($values)->save();
+            });
+        } catch (Throwable $exception) {
+            if ($newPath) {
+                Storage::disk('local')->delete($newPath);
+            }
+            throw $exception;
+        }
+        if ($oldPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return response()->json(['message' => 'Biaya operasional berhasil disimpan.']);
+    }
+}

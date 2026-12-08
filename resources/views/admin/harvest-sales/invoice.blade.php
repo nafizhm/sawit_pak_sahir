@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $sale->invoice_number }} | {{ config('app.name') }}</title><link rel="stylesheet" href="{{ asset('invoice.css') }}"></head>
+<body>
+    <div class="print-toolbar"><button type="button" data-print-invoice>Cetak / Simpan PDF</button><a href="{{ route('harvest-sales.show', $sale->id) }}">Kembali ke Penjualan</a></div>
+    <main class="invoice-document">
+        <header class="invoice-header"><div><h1>{{ config('app.name') }}</h1><p>Penjualan Hasil Panen Kelapa Sawit</p></div><div><h2>INVOICE</h2><strong>{{ $sale->invoice_number }}</strong></div></header>
+        <section class="invoice-parties"><div><h3>Ditagihkan kepada</h3><strong>{{ $sale->buyer_name }}</strong>@if($sale->buyer_phone)<p>{{ $sale->buyer_phone }}</p>@endif</div><dl><dt>Tanggal Penjualan</dt><dd>{{ $sale->sale_date->format('d/m/Y') }}</dd><dt>Pengambilan Barang</dt><dd>{{ $sale->pickup_date->format('d/m/Y') }}</dd>@if($sale->due_date)<dt>Jatuh Tempo</dt><dd>{{ $sale->due_date->format('d/m/Y') }}</dd>@endif<dt>Status Pembayaran</dt><dd><strong>{{ $sale->paymentStatus() }}</strong></dd></dl></section>
+        <table><thead><tr><th>Uraian / Asal Barang</th><th class="number">Jumlah (kg)</th><th class="number">Harga / kg</th><th class="number">Jumlah</th></tr></thead><tbody><tr><td><strong>Hasil Panen Sawit</strong><p>{{ $sale->harvest->plot->estate->name }} / {{ $sale->harvest->plot->name }}</p><p>Pekerja: {{ $sale->harvest->worker->name }}</p><p>Pengawas: {{ $sale->harvest->supervisor->name }}</p><p>Tanggal panen: {{ $sale->harvest->harvested_on->format('d/m/Y') }}</p></td><td class="number">{{ number_format((float) $sale->quantity_kg, 2, ',', '.') }}</td><td class="number">Rp {{ number_format($sale->unit_price, 0, ',', '.') }}</td><td class="number">Rp {{ number_format($sale->total_amount, 0, ',', '.') }}</td></tr></tbody></table>
+        <dl class="invoice-totals"><dt>Total Penjualan</dt><dd>Rp {{ number_format($sale->total_amount, 0, ',', '.') }}</dd><dt>Sudah Dibayar</dt><dd>Rp {{ number_format($sale->paidAmount(), 0, ',', '.') }}</dd><dt>Sisa Tagihan</dt><dd><strong>Rp {{ number_format($sale->balance(), 0, ',', '.') }}</strong></dd></dl>
+        @if($payments->isNotEmpty())<section><h3>Riwayat Pembayaran / Termin</h3><table><thead><tr><th>Tanggal</th><th>Metode</th><th>Referensi</th><th class="number">Jumlah</th></tr></thead><tbody>@foreach($payments as $payment)<tr><td>{{ $payment->paid_on->format('d/m/Y') }}</td><td>{{ \App\Models\SalePayment::METHODS[$payment->method] }}</td><td>{{ $payment->reference ?? '-' }}</td><td class="number">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td></tr>@endforeach</tbody></table></section>@endif
+        @if($sale->notes)<section class="invoice-notes"><h3>Catatan</h3><p>{{ $sale->notes }}</p></section>@endif
+        <footer><p>Invoice ini mencatat pengambilan barang dan status pembayaran sesuai data aplikasi.</p></footer>
+    </main>
+    <script src="{{ asset('invoice.js') }}"></script>
+</body></html>

@@ -5,7 +5,7 @@
         <div class="full" id="worker-account-field">
             <label for="worker_id">Data Pekerja <span class="muted">(wajib untuk jenis Pekerja)</span></label>
             <select id="worker_id" name="worker_id"><option value="">Pilih pekerja</option>@foreach($workers as $worker)<option value="{{ $worker->id }}" @selected((string) old('worker_id', $account->worker_id) === (string) $worker->id)>{{ $worker->name }} / {{ $worker->phone }}{{ $worker->active ? '' : ' (Nonaktif)' }}</option>@endforeach</select>
-            <small class="muted">Satu data pekerja hanya dapat dihubungkan dengan satu akun login. Kelola data pekerja melalui Master Data → Pekerja.</small>
+            <small class="muted">Satu data pekerja hanya dapat dihubungkan dengan satu akun login. Kelola data pekerja melalui Master Data &rarr; Pekerja.</small>
         </div>
         <div class="full" id="supervisor-account-field">
             <label for="supervisor_id">Data Pengawas <span class="muted">(wajib untuk jenis Pengawas)</span></label>
@@ -15,4 +15,4 @@
         <div class="full"><label for="email">Email <span class="muted">(opsional)</span></label><input type="email" id="email" name="email" maxlength="255" value="{{ old('email', $account->email) }}"></div>
         <div><label for="password">Kata Sandi</label><input id="password" name="password" type="password" minlength="8" maxlength="255" autocomplete="new-password" @required(!$account->exists)><small class="muted">Minimal 8 karakter.{{ $account->exists ? ' Kosongkan jika tidak diganti.' : '' }}</small></div>
         <div><label for="password_confirmation">Konfirmasi Kata Sandi</label><input id="password_confirmation" name="password_confirmation" type="password" minlength="8" maxlength="255" autocomplete="new-password" @required(!$account->exists)></div>
-        <div class="full"><p class="muted">Jenis akun tidak otomatis memberikan izin menu. Atur izin melalui Pengaturan → Hak Akses. Akun baru mendapat izin melihat Dashboard.</p></div>
+        <div class="full"><p class="muted">Jenis akun tidak otomatis memberikan izin menu. Atur izin melalui Pengaturan &rarr; Hak Akses. Akun baru mendapat izin melihat Dasbor Analisa Kebun.</p></div>

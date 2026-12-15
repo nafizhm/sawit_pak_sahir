@@ -30,3 +30,5 @@
         </div>
     </form>
 @endsection
+
+@push('scripts')<script src="{{ asset('operating-expenses.js') }}"></script>@endpush

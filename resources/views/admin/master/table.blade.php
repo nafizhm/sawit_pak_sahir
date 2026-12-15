@@ -9,7 +9,9 @@
                 @if($master !== 'lahan')
                 <td>
                     @switch($master)
-                        @case('bidang'){{ $record->estate->name }}<div class="text-muted small">{{ number_format((float) $record->area, 2, ',', '.') }} ha · Tahun tanam {{ $record->planting_year }}</div>@break
+                        @case('pembeli'){{ $record->type === 'pks' ? 'PKS' : 'Agen' }} / {{ $record->phone }}<div class="text-muted small">{{ $record->address }}</div>@can('menu-access', ['buyer_prices', 'read'])<a href="{{ route('buyer-prices.index', ['buyer_id' => $record->id]) }}">Riwayat harga</a>@endcan @break
+                        @case('pupuk'){{ $record->type === 'fertilizer' ? 'Pupuk' : 'Pestisida' }} / {{ $record->unit }}<div class="text-muted small">Harga acuan Rp{{ number_format($record->reference_price, 0, ',', '.') }}</div>@can('menu-access', ['farm_stock', 'read'])<a href="{{ route('farm-stock.index', ['farm_input_id' => $record->id]) }}">Lihat stok</a>@endcan @break
+                        @case('bidang'){{ $record->estate->name }}<div class="text-muted small">Jumlah pokok: {{ $record->plant_count === null ? 'Belum diisi' : number_format($record->plant_count, 0, ',', '.') }}</div><div class="text-muted small">Penanggung jawab ({{ \Illuminate\Support\Carbon::parse($assignmentDate)->format('d/m/Y') }}): {{ $record->assignments->pluck('worker.name')->join(', ') ?: 'Belum ditugaskan' }}</div><div class="text-muted small">{{ number_format((float) $record->area, 2, ',', '.') }} ha · Tahun tanam {{ $record->planting_year }}</div>@break
                         @case('penugasan'){{ $record->plot->estate->name }} / {{ $record->plot->name }}<div class="text-muted small">{{ $record->starts_on->format('d/m/Y') }} - {{ $record->ends_on?->format('d/m/Y') ?? 'tanpa tanggal selesai' }}</div>@break
                         @default {{ $record->phone }} @if($master === 'pekerja')<div class="text-muted small">{{ $record->address }}</div>@endif
                     @endswitch

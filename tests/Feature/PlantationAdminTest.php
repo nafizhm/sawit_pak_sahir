@@ -26,7 +26,7 @@ class PlantationAdminTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'));
         $this->get(route('login'))->assertOk()->assertSee('name="username"', false)->assertDontSee('name="email"', false);
         $this->post(route('login.store'), ['username' => $owner->email, 'password' => '123'])->assertSessionHasErrors('username');
-        $this->post(route('login.store'), ['username' => 'admin', 'password' => '123'])->assertRedirect(route('dashboard'));
+        $this->post(route('login.store'), ['username' => 'admin', 'password' => '123'])->assertRedirect(route('plantation-analytics.index'));
         $this->assertAuthenticatedAs($owner);
         $this->get(route('dashboard'))->assertOk()->assertSee('Bidang tanpa pekerja');
         $this->post(route('logout'))->assertRedirect(route('login'));

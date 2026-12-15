@@ -37,7 +37,7 @@
                         <p class="text-muted">Belum ada konfirmasi pembayaran bagi hasil ke pekerja.</p>
                     @endif
                     @can('manage-plantation')
-                        @if($row['payout_status'] !== 'Sudah cair' && $row['share'] > 0)
+                        @if($row['payout_status'] !== 'Sudah cair' && $row['share'] > 0 && $periodMonth === today()->startOfMonth()->toDateString())
                             <form method="post" action="{{ route('dashboard.payouts.confirm', $row['worker_id']) }}">
                                 @csrf
                                 <input type="hidden" name="period_month" value="{{ $periodMonth }}">

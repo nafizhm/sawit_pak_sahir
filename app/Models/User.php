@@ -36,7 +36,15 @@ class User extends Authenticatable
 
     public function hasMenuAccess(string $menu, string $action = 'read'): bool
     {
-        if (in_array($menu, ['harvests', 'operating_expenses', 'harvest_sales', 'sale_payments'], true) && $action !== 'read' && ! $this->is_super_admin
+        if (! $this->roleAllows($menu, $action)) {
+            return false;
+        }
+        if (! $this->is_super_admin && $this->user_type === 'pekerja'
+            && (in_array($menu, ['farm_stock', 'master_pembeli', 'master_pupuk', 'buyer_prices'], true)
+                || (in_array($menu, ['worker_debts', 'worker_shares', 'integrated_harvests'], true) && $action !== 'read'))) {
+            return false;
+        }
+        if (in_array($menu, ['harvests', 'operating_expenses', 'harvest_sales', 'sale_payments', 'farm_stock', 'worker_debts', 'worker_shares', 'integrated_harvests'], true) && $action !== 'read' && ! $this->is_super_admin
             && ($this->user_type === 'pekerja' || ($this->user_type === 'pengawas' && $this->supervisor?->active !== true))) {
             return false;
         }
@@ -46,6 +54,24 @@ class User extends Authenticatable
 
         return $this->is_super_admin || (($this->permissions[$menu][$action] ?? false) === true
             && ($action === 'read' || ($this->permissions[$menu]['read'] ?? false) === true));
+    }
+
+    public function roleAllows(string $menu, string $action = 'read'): bool
+    {
+        if ($this->is_super_admin) {
+            return true;
+        }
+        if ($this->user_type === 'pekerja') {
+            return $action === 'read' && in_array($menu, ['dashboard', 'plantation_analytics', 'plantation_reminders', 'whatsapp_sharing', 'harvests', 'harvest_sales', 'sale_payments', 'worker_debts', 'worker_shares'], true);
+        }
+        if ($this->user_type === 'pengawas' && in_array($menu, ['finance_transactions', 'finance_categories'], true)) {
+            return $action === 'read';
+        }
+        if ($this->user_type === 'pengawas' && in_array($menu, ['settings_users', 'settings_access'], true)) {
+            return false;
+        }
+
+        return true;
     }
 
     public function typeLabel(): string

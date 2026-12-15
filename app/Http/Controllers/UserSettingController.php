@@ -2,12 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BuyerPrice;
+use App\Models\FarmInputMovement;
+use App\Models\FinancialTransaction;
+use App\Models\Harvest;
+use App\Models\HarvestSale;
+use App\Models\HarvestShippingLog;
+use App\Models\SalePayment;
 use App\Models\Supervisor;
 use App\Models\User;
 use App\Models\Worker;
+use App\Models\WorkerDebt;
+use App\Models\WorkerDebtPayment;
+use App\Models\WorkerSharePayment;
+use App\Models\WorkerSharePayout;
+use App\Models\WorkerShareSlip;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -62,7 +76,27 @@ class UserSettingController extends Controller
     {
         Gate::authorize('menu-access', ['settings_users', 'delete']);
         abort_if($user->is_super_admin || $user->is($request->user()), 403, 'Akun pemilik dan akun sendiri tidak dapat dihapus.');
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            $account = User::lockForUpdate()->findOrFail($user->id);
+            $references = [
+                BuyerPrice::class => ['created_by'], FarmInputMovement::class => ['created_by'],
+                FinancialTransaction::class => ['created_by'], Harvest::class => ['created_by'], HarvestSale::class => ['created_by'],
+                HarvestShippingLog::class => ['created_by'], SalePayment::class => ['created_by'],
+                WorkerDebt::class => ['created_by', 'cancelled_by'], WorkerDebtPayment::class => ['created_by', 'cancelled_by'],
+                WorkerShareSlip::class => ['created_by', 'cancelled_by'], WorkerSharePayment::class => ['created_by', 'cancelled_by'],
+                WorkerSharePayout::class => ['confirmed_by'],
+            ];
+            foreach ($references as $model => $columns) {
+                if ($model::where(function (Builder $query) use ($columns, $account): void {
+                    foreach ($columns as $column) {
+                        $query->orWhere($column, $account->id);
+                    }
+                })->exists()) {
+                    throw ValidationException::withMessages(['user' => 'Akun memiliki riwayat transaksi dan tidak dapat dihapus. Nonaktifkan akun untuk mempertahankan riwayat.']);
+                }
+            }
+            $account->delete();
+        }, 3);
 
         return to_route('settings.users.index')->with('success', 'Pengguna berhasil dihapus. Data pekerja tetap tersimpan.');
     }
@@ -108,7 +142,7 @@ class UserSettingController extends Controller
         $data['supervisor_id'] = $data['user_type'] === 'pengawas' ? $data['supervisor_id'] : null;
         $data['email'] = $data['email'] ?? ($user->email ?? Str::uuid().'@pengguna.invalid');
         if (! $user->exists) {
-            $data['permissions'] = ['dashboard' => ['read' => true]];
+            $data['permissions'] = ['plantation_analytics' => ['read' => true]];
         }
         $user->forceFill($data)->save();
 

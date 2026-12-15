@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['estate_id', 'code', 'name', 'area', 'planting_year', 'active', 'notes'])]
+#[Fillable(['estate_id', 'code', 'name', 'area', 'plant_count', 'planting_year', 'active', 'notes'])]
 class Plot extends Model
 {
     /** @use HasFactory<PlotFactory> */
@@ -17,7 +17,7 @@ class Plot extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'area' => 'decimal:2', 'planting_year' => 'integer'];
+        return ['active' => 'boolean', 'area' => 'decimal:2', 'plant_count' => 'integer', 'planting_year' => 'integer'];
     }
 
     public function estate(): BelongsTo

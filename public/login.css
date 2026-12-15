@@ -1,0 +1,54 @@
+:root { color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; color: #20382f; background: #f8f7f2; font-synthesis: none; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid #b29455; outline-offset: 4px; }
+.login-shell { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: 1.08fr 1fr; }
+.brand-panel { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(32px, 4.5vw, 76px); color: #fffdf4; background: #173e32; }
+.brand-panel::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #0c302ce0 0%, #133c31b8 45%, #0b2c24ee 100%), url("perkebunan-sawit.webp") center / cover; }
+.brand-panel::after { content: ""; position: absolute; z-index: -1; width: 650px; height: 650px; border: 1px solid #d5c28b22; border-radius: 50%; top: 25%; left: 35%; box-shadow: 0 0 0 70px #d5c28b09, 0 0 0 140px #d5c28b06; pointer-events: none; }
+.brand, .mobile-brand { display: flex; gap: 13px; align-items: center; width: fit-content; font-size: 23px; font-weight: 650; letter-spacing: -.7px; }
+.brand img { border: 1px solid #ffffff24; border-radius: 15px; }
+.brand small { display: block; font-size: 9px; letter-spacing: 2.3px; font-weight: 500; margin-top: 6px; color: #d4decc; }
+.brand-story { padding: 80px 0 70px; max-width: 540px; }
+.eyebrow { display: inline-flex; gap: 10px; align-items: center; font-size: 10px; font-weight: 600; letter-spacing: 2px; color: #dfcb95; }
+.eyebrow > span { width: 6px; height: 6px; border-radius: 50%; background: #dfcb95; box-shadow: 0 0 0 5px #dfcb9514; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 4vw, 64px); font-weight: 400; line-height: 1.12; letter-spacing: -1.8px; margin: 28px 0 24px; }
+h1 em { color: #d9c28b; font-weight: 400; }
+.brand-story p { max-width: 350px; font-size: 14px; line-height: 1.9; color: #d3dfd6; }
+.brand-topics { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+.brand-topics span { padding: 8px 16px; border: 1px solid #dfe9d82b; border-radius: 30px; font-size: 11px; letter-spacing: .3px; background: #ffffff05; }
+.brand-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-top: 22px; border-top: 1px solid #ffffff24; font-size: 10px; color: #c0d0c5; }
+.brand-bottom span:last-child { font-size: 9px; letter-spacing: 1.5px; }
+.form-panel { display: flex; flex-direction: column; justify-content: center; padding: 64px clamp(28px, 6vw, 110px) 26px; background: radial-gradient(ellipse at 100% 0, #eae9dd88, transparent 55%), #f8f7f2; }
+.login-form-wrap { width: min(100%, 390px); margin: auto; padding: 45px 0 60px; }
+.welcome-mark { margin-bottom: 32px; }
+.form-eyebrow { color: #8b784e; font-size: 10px; letter-spacing: 1.7px; font-weight: 700; margin: 0 0 14px; }
+h2 { font-size: clamp(26px, 2.5vw, 34px); font-weight: 600; letter-spacing: -1.2px; margin: 0 0 12px; line-height: 1.2; }
+.form-intro { color: #778077; font-size: 13px; line-height: 1.7; margin: 0 0 36px; }
+.form-field { margin-bottom: 22px; }
+label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+input { width: 100%; min-width: 0; height: 52px; border: 1px solid #dce0d5; border-radius: 9px; background: #fffefa; color: #20382f; padding: 0 16px; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+input::placeholder { color: #99a095; font-size: 12px; }
+input:focus { outline: none; border-color: #547b63; box-shadow: 0 0 0 3px #547b6317; }
+input[aria-invalid="true"] { border-color: #ad4538; }
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 56px; }
+.password-toggle { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; background: transparent; color: #758273; cursor: pointer; border-radius: 7px; }
+.password-toggle:not([hidden]) { display: grid; place-items: center; }
+.password-toggle:hover, .password-toggle[aria-pressed="true"] { background: #edf1e9; color: #173e32; }
+.submit-button { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 14px; border: 1px solid #173e32; border-radius: 9px; background: #173e32; color: #fffdf3; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 14px #173e3212; margin-top: 29px; transition: background .15s; }
+.submit-button span { font-size: 21px; font-weight: 400; line-height: 1; }
+.submit-button:hover { background: #255842; }
+.field-error { color: #a43b30; font-size: 12px; line-height: 1.6; margin: 8px 0 0; }
+.account-help { display: flex; gap: 14px; align-items: center; margin-top: 34px; color: #91968a; font-size: 10px; }
+.help-line { height: 1px; flex: 1; background: #e1e3d9; }
+.contact-help { text-align: center; font-size: 11px; line-height: 1.8; color: #7b8477; margin: 16px 0 0; }
+.login-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 10px; color: #8d9589; }
+.mobile-brand { display: none; }
+@media (min-width: 1600px) { .brand-panel { padding-left: 8vw; } .form-panel { padding-right: 8vw; } }
+@media (max-width: 900px) { .login-shell { grid-template-columns: 1fr 1fr; } .brand-panel { padding: 32px; } .brand { font-size: 19px; } .brand-story { padding: 65px 0; } h1 { font-size: 40px; } .form-panel { padding: 36px 28px 24px; } .brand-bottom span:last-child { display: none; } }
+@media (max-width: 680px) { .login-shell { grid-template-columns: 1fr; } .brand-panel { display: none; } .form-panel { min-height: 100svh; padding: 24px; } .mobile-brand { display: flex; font-size: 20px; } .login-form-wrap { padding: 55px 0; } .welcome-mark { display: none; } .login-footer { padding-top: 16px; border-top: 1px solid #e1e3d9; font-size: 9px; } h2 { font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

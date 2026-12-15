@@ -41,6 +41,9 @@ class AccessSettingController extends Controller
         foreach ($menus as $key => $menu) {
             foreach ($menu['actions'] as $action) {
                 $permissions[$key][$action] = (bool) ($data['permissions'][$key][$action] ?? false);
+                if ($permissions[$key][$action] && ! $user->roleAllows($key, $action)) {
+                    throw ValidationException::withMessages(['permissions' => 'Izin '.$menu['label'].' tidak tersedia untuk jenis akun '.$user->typeLabel().'.']);
+                }
             }
             if (! $permissions[$key]['read'] && in_array(true, $permissions[$key], true)) {
                 throw ValidationException::withMessages(['permissions' => 'Centang Lihat sebelum memberikan izin Tambah, Ubah, atau Hapus.']);

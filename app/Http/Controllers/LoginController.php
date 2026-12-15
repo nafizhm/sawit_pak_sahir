@@ -41,6 +41,12 @@ class LoginController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
+        if ($request->user()->hasMenuAccess('plantation_analytics')) {
+            $request->session()->forget('url.intended');
+
+            return to_route('plantation-analytics.index');
+        }
+
         return redirect()->intended(route($request->user()->hasMenuAccess('dashboard') ? 'dashboard' : 'home'));
     }
 

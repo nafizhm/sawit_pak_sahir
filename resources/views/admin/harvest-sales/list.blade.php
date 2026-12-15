@@ -3,8 +3,8 @@
         <thead><tr><th class="operating-narrow">No.</th><th>Invoice / Pembeli</th><th>Hasil Panen</th><th class="operating-narrow text-right">Total</th><th class="operating-narrow text-right">Dibayar</th><th class="operating-narrow text-right">Sisa</th><th>Status</th><th class="operating-narrow text-center">Aksi</th></tr></thead>
         <tbody>@forelse($sales as $sale)<tr>
             <td>{{ $sales->firstItem() + $loop->index }}</td>
-            <td><a href="{{ route('harvest-sales.show', $sale->id) }}">{{ $sale->invoice_number }}</a><div>{{ $sale->buyer_name }}</div><small class="text-muted">{{ $sale->sale_date->format('d/m/Y') }}</small></td>
-            <td>{{ $sale->harvest->plot->name }}<small class="d-block text-muted">{{ $sale->harvest->worker->name }} · {{ number_format((float) $sale->quantity_kg, 2, ',', '.') }} kg</small><small class="d-block text-muted">Diambil: {{ $sale->pickup_date->format('d/m/Y') }}</small></td>
+            <td><a href="{{ route('harvest-sales.show', $sale->id) }}">{{ $sale->invoice_number }}</a><div>{{ $sale->buyer_name }}</div><small class="d-block text-muted">Angkut Rp{{ number_format($sale->shippingRate(), 0, ',', '.') }}/kg / {{ $sale->transporter_name ?? 'Belum diisi' }} / {{ $sale->transporter_phone }}</small><small class="text-muted">{{ $sale->sale_date->format('d/m/Y') }}</small></td>
+            <td>{{ $sale->harvest->plot->name }}<small class="d-block text-muted">{{ $sale->harvest->worker->name }} &middot; {{ number_format((float) $sale->quantity_kg, 2, ',', '.') }} kg</small><small class="d-block text-muted">Diambil: {{ $sale->pickup_date->format('d/m/Y') }}</small></td>
             <td class="operating-narrow text-right">Rp {{ number_format($sale->total_amount, 0, ',', '.') }}</td>
             <td class="operating-narrow text-right text-primary">Rp {{ number_format($sale->paidAmount(), 0, ',', '.') }}</td>
             <td class="operating-narrow text-right text-danger">Rp {{ number_format($sale->balance(), 0, ',', '.') }}</td>

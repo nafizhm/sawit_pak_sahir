@@ -17,6 +17,7 @@
             @csrf @method('PUT')
             <h2 class="mb-3">{{ $account->name }} <small class="muted">{{ $account->typeLabel() }}</small></h2>
             <p class="muted mb-3">Izin Tambah, Ubah, dan Hapus memerlukan izin Lihat. Tanda — berarti tindakan belum tersedia pada menu tersebut.</p>
+            <p class="muted mb-3">Pekerja hanya dapat melihat data miliknya pada menu yang didukung. Transaksi kebun pengawas mengikuti lingkup penugasannya; izin master diatur terpisah. Pengawas tidak dapat mengelola akun atau mengubah buku kas umum. Izin Lihat buku kas umum dapat diberikan secara eksplisit dan mencakup buku kas bersama. Kotak nonaktif tidak tersedia untuk jenis akun ini.</p>
             <div class="table-responsive"><table class="table table-bordered table-hover">
                 <thead><tr><th>Menu</th>@foreach($actions as $action => $label)<th class="text-center">{{ $label }} ({{ strtoupper(substr($action, 0, 1)) }})</th>@endforeach</tr></thead>
                 <tbody>@foreach($menus as $key => $menu)
@@ -24,7 +25,7 @@
                         @foreach($actions as $action => $label)
                             <td class="text-center align-middle">
                                 @if(in_array($action, $menu['actions'], true))
-                                    <input class="access-checkbox" type="checkbox" name="permissions[{{ $key }}][{{ $action }}]" value="1" aria-label="{{ $label }} {{ $menu['label'] }}" @checked($account->is_super_admin || old('permissions.'.$key.'.'.$action, $errors->any() ? false : ($account->permissions[$key][$action] ?? false))) @disabled(!$editable)>
+                                    <input class="access-checkbox" type="checkbox" name="permissions[{{ $key }}][{{ $action }}]" value="1" aria-label="{{ $label }} {{ $menu['label'] }}" @checked($account->roleAllows($key, $action) && ($account->is_super_admin || old('permissions.'.$key.'.'.$action, $errors->any() ? false : ($account->permissions[$key][$action] ?? false)))) @disabled(!$editable || !$account->roleAllows($key, $action))>
                                 @else<span class="text-muted" aria-label="Tidak tersedia">—</span>@endif
                             </td>
                         @endforeach

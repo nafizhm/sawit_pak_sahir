@@ -19,8 +19,8 @@ class HarvestSaleTest extends TestCase
         $this->owner();
         $harvest = Harvest::factory()->create(['weight_kg' => '1000.00']);
         $this->get(route('harvest-sales.index'))->assertOk()->assertSee('Penjualan Hasil Panen');
-        $this->get(route('harvest-sales.create'))->assertOk()->assertSee($harvest->plot->name);
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, ['total_amount' => 1]))->assertOk();
+        $this->get(route('harvest-sales.create'))->assertRedirect(route('integrated-harvests.create'));
+        $this->historicalSale($harvest);
         $sale = HarvestSale::firstOrFail();
         $this->assertSame(1000000, $sale->total_amount);
         $this->assertStringStartsWith('INV-', $sale->invoice_number);
@@ -39,10 +39,10 @@ class HarvestSaleTest extends TestCase
     {
         $this->owner();
         $harvest = Harvest::factory()->create(['weight_kg' => '1000.00']);
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, ['quantity_kg' => '700.00']))->assertOk();
+        $this->historicalSale($harvest, ['quantity_kg' => '700.00']);
         $first = HarvestSale::firstOrFail();
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, ['quantity_kg' => '500.00']))->assertUnprocessable()->assertJsonValidationErrors('quantity_kg');
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, ['quantity_kg' => '300.00']))->assertOk();
+        $this->patchJson(route('harvest-sales.update', $first->id), $this->salePayload($harvest, ['quantity_kg' => '1000.01']))->assertUnprocessable()->assertJsonValidationErrors('quantity_kg');
+        $this->historicalSale($harvest, ['quantity_kg' => '300.00']);
         $this->patchJson(route('harvest-sales.update', $first->id), $this->salePayload($harvest, ['quantity_kg' => '800.00']))->assertUnprocessable()->assertJsonValidationErrors('quantity_kg');
         $this->assertSame(0, $harvest->availableHundredths());
         $this->deleteJson(route('harvests.destroy', $harvest->id))->assertUnprocessable();
@@ -124,14 +124,15 @@ class HarvestSaleTest extends TestCase
         $own = Harvest::factory()->create();
         $foreign = HarvestSale::factory()->create();
         $account = User::factory()->create(['user_type' => 'pengawas', 'supervisor_id' => $own->supervisor_id, 'permissions' => $this->permissions()]);
-        $this->actingAs($account)->postJson(route('harvest-sales.store'), $this->salePayload($own))->assertOk();
+        $this->actingAs($account);
+        $this->historicalSale($own);
         $sale = HarvestSale::whereHarvestId($own->id)->firstOrFail();
         $this->get(route('harvest-sales.index'))->assertOk()->assertSee($sale->invoice_number)->assertDontSee($foreign->invoice_number);
         $this->get(route('harvest-sales.invoice', $foreign->id))->assertNotFound();
         $this->get(route('harvest-sales.show', $foreign->id))->assertNotFound();
         $this->patchJson(route('harvest-sales.update', $foreign->id), $this->salePayload($own))->assertNotFound();
         $this->postJson(route('sale-payments.store', $foreign->id), $this->paymentPayload(1))->assertNotFound();
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($foreign->harvest))->assertNotFound();
+        $this->postJson(route('harvest-sales.store'), $this->salePayload($foreign->harvest))->assertUnprocessable()->assertJsonValidationErrors('sale');
         $this->get(route('sale-payments.create', $sale->id))->assertOk();
     }
 
@@ -155,11 +156,12 @@ class HarvestSaleTest extends TestCase
     {
         $this->owner();
         $harvest = Harvest::factory()->create();
+        $sale = $this->historicalSale($harvest);
         foreach ([['quantity_kg' => 0], ['quantity_kg' => '1.234'], ['unit_price' => 0], ['sale_date' => today()->subDay()->toDateString()], ['pickup_date' => today()->subDay()->toDateString()]] as $overrides) {
-            $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, $overrides))->assertUnprocessable();
+            $this->patchJson(route('harvest-sales.update', $sale->id), $this->salePayload($harvest, $overrides))->assertUnprocessable();
         }
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, ['quantity_kg' => '12.34', 'unit_price' => 1234]))->assertOk();
-        $sale = HarvestSale::firstOrFail();
+        $this->patchJson(route('harvest-sales.update', $sale->id), $this->salePayload($harvest, ['quantity_kg' => '12.34', 'unit_price' => 1234]))->assertOk();
+        $sale->refresh();
         $this->assertSame(15228, $sale->total_amount);
         $this->postJson(route('sale-payments.store', $sale->id), $this->paymentPayload(0))->assertUnprocessable()->assertJsonValidationErrors('amount');
         $this->postJson(route('sale-payments.store', $sale->id), array_replace($this->paymentPayload(1), ['paid_on' => today()->subDay()->toDateString()]))->assertUnprocessable()->assertJsonValidationErrors('paid_on');
@@ -184,9 +186,16 @@ class HarvestSaleTest extends TestCase
     private function createSale(array $overrides = []): HarvestSale
     {
         $harvest = Harvest::factory()->create();
-        $this->postJson(route('harvest-sales.store'), $this->salePayload($harvest, $overrides))->assertOk();
 
-        return HarvestSale::whereHarvestId($harvest->id)->firstOrFail();
+        return $this->historicalSale($harvest, $overrides);
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function historicalSale(Harvest $harvest, array $overrides = []): HarvestSale
+    {
+        $data = $this->salePayload($harvest, $overrides);
+
+        return HarvestSale::factory()->create($data + ['total_amount' => HarvestSale::calculateTotal($data['quantity_kg'], $data['unit_price'])]);
     }
 
     /** @return array<string, mixed> */

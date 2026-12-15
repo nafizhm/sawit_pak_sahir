@@ -7,6 +7,7 @@
     <title>@yield('title') | {{ config('app.name') }}</title>
     <link rel="stylesheet" href="{{ asset('templates/plugins/fontawesome-free/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('templates/dist/css/adminlte.min.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('afikaagro-mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('admin-brand.css') }}">
     <link rel="stylesheet" href="{{ asset('admin-content.css') }}">
     @stack('styles')
@@ -21,16 +22,21 @@
             </ul>
             <ul class="navbar-nav ml-auto align-items-center">
                 <li class="nav-item d-none d-sm-block"><time class="pr-3 text-white small" datetime="{{ today()->toDateString() }}">{{ today()->locale('id')->translatedFormat('d F Y') }}</time></li>
-                <li class="nav-item"><button class="nav-link btn btn-link text-white" type="button" data-toggle="modal" data-target="#logout-modal"><i class="fas fa-sign-out-alt mr-1" aria-hidden="true"></i>Keluar</button></li>
+                <li class="nav-item dropdown">
+                    <button class="nav-link btn btn-link text-white dropdown-toggle" id="account-menu" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Menu profil">
+                        <i class="fas fa-user-circle mr-1" aria-hidden="true"></i><span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="account-menu">
+                        <div class="px-3 py-2"><strong class="d-block">{{ auth()->user()->name }}</strong><small class="text-muted">{{ auth()->user()->typeLabel() }}</small></div>
+                        <div class="dropdown-divider"></div>
+                        <button class="dropdown-item" type="button" data-toggle="modal" data-target="#logout-modal"><i class="fas fa-sign-out-alt mr-2" aria-hidden="true"></i>Keluar</button>
+                    </div>
+                </li>
             </ul>
         </nav>
         <aside class="main-sidebar sidebar-dark-primary elevation-4">
-            <a class="brand-link" href="{{ route('home') }}"><i class="fas fa-seedling brand-image mt-1" aria-hidden="true"></i><span class="brand-text font-weight-light">{{ config('app.name') }}</span></a>
+            <a class="brand-link" href="{{ route('home') }}"><img class="brand-image" src="{{ asset('afikaagro-mark.svg') }}" alt="" width="34" height="34"><span class="brand-text font-weight-light">{{ config('app.name') }}</span></a>
             <div class="sidebar">
-                <div class="user-panel mt-3 pb-3 mb-3 d-flex align-items-center">
-                    <div class="account-avatar ml-2" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</div>
-                    <div class="info text-white"><span class="d-block">{{ auth()->user()->name }}</span><small>{{ auth()->user()->typeLabel() }}</small></div>
-                </div>
                 @include('admin.navigation')
             </div>
         </aside>

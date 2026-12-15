@@ -11,10 +11,35 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['harvest_id', 'buyer_name', 'buyer_phone', 'sale_date', 'pickup_date', 'due_date', 'quantity_kg', 'unit_price', 'notes'])]
+#[Fillable(['harvest_id', 'buyer_id', 'buyer_name', 'buyer_phone', 'sale_date', 'pickup_date', 'due_date', 'quantity_kg', 'unit_price', 'shipping_rate', 'transporter_name', 'transporter_phone', 'notes'])]
 class HarvestSale extends Model
 {
     public const SHIPPING_RATE = 250;
+
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(Buyer::class);
+    }
+
+    public function shippingLogs(): HasMany
+    {
+        return $this->hasMany(HarvestShippingLog::class);
+    }
+
+    public function shippingRate(): int
+    {
+        return $this->shipping_rate ?? self::SHIPPING_RATE;
+    }
+
+    public function slips(): HasMany
+    {
+        return $this->hasMany(WorkerShareSlip::class);
+    }
+
+    public function activeSlip(): HasOne
+    {
+        return $this->hasOne(WorkerShareSlip::class, 'active_sale_id');
+    }
 
     public function shippingExpense(): HasOne
     {
@@ -26,7 +51,7 @@ class HarvestSale extends Model
 
     protected function casts(): array
     {
-        return ['sale_date' => 'immutable_date', 'pickup_date' => 'immutable_date', 'due_date' => 'immutable_date', 'shipped_at' => 'immutable_datetime', 'quantity_kg' => 'decimal:2', 'unit_price' => 'integer', 'total_amount' => 'integer'];
+        return ['sale_date' => 'immutable_date', 'pickup_date' => 'immutable_date', 'due_date' => 'immutable_date', 'shipped_at' => 'immutable_datetime', 'quantity_kg' => 'decimal:2', 'unit_price' => 'integer', 'total_amount' => 'integer', 'shipping_rate' => 'integer'];
     }
 
     public function harvest(): BelongsTo

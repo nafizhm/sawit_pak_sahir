@@ -1,16 +1,25 @@
 <?php
 
 use App\Http\Controllers\AccessSettingController;
+use App\Http\Controllers\BuyerPriceController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FarmStockController;
 use App\Http\Controllers\FinancialTransactionController;
 use App\Http\Controllers\HarvestController;
 use App\Http\Controllers\HarvestSaleController;
+use App\Http\Controllers\IntegratedHarvestController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\OperatingExpenseController;
+use App\Http\Controllers\PlantationAnalyticsController;
+use App\Http\Controllers\PlantationReminderController;
 use App\Http\Controllers\SalePaymentController;
+use App\Http\Controllers\SalesRecapController;
 use App\Http\Controllers\TransactionCategoryController;
 use App\Http\Controllers\UserSettingController;
+use App\Http\Controllers\WhatsAppController;
+use App\Http\Controllers\WorkerDebtController;
+use App\Http\Controllers\WorkerShareSlipController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -22,6 +31,38 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 
 Route::prefix('admin')->middleware(['auth', 'can:enter-application'])->group(function (): void {
     Route::get('/', [DashboardController::class, 'home'])->name('home');
+    Route::get('/analisa-kebun', [PlantationAnalyticsController::class, 'index'])->name('plantation-analytics.index');
+    Route::get('/pengingat', [PlantationReminderController::class, 'index'])->name('plantation-reminders.index');
+    Route::get('/bagi-hasil/{slip}/whatsapp', [WhatsAppController::class, 'slip'])->whereNumber('slip')->name('whatsapp.slip');
+    Route::get('/log-pengangkut/{log}/whatsapp', [WhatsAppController::class, 'shipment'])->whereNumber('log')->name('whatsapp.shipment');
+    Route::get('/penjualan-panen/{sale}/whatsapp', [WhatsAppController::class, 'transporter'])->whereNumber('sale')->name('whatsapp.transporter');
+    Route::get('/transaksi-panen', [IntegratedHarvestController::class, 'create'])->name('integrated-harvests.create');
+    Route::post('/transaksi-panen/simulasi', [IntegratedHarvestController::class, 'preview'])->name('integrated-harvests.preview');
+    Route::post('/transaksi-panen', [IntegratedHarvestController::class, 'store'])->name('integrated-harvests.store');
+    Route::get('/bagi-hasil', [WorkerShareSlipController::class, 'index'])->name('worker-shares.index');
+    Route::get('/bagi-hasil/ekspor/{format}', [WorkerShareSlipController::class, 'export'])->whereIn('format', ['pdf', 'xlsx'])->name('worker-shares.export');
+    Route::get('/bagi-hasil/{slip}', [WorkerShareSlipController::class, 'show'])->whereNumber('slip')->name('worker-shares.show');
+    Route::get('/bagi-hasil/{slip}/cetak', [WorkerShareSlipController::class, 'print'])->whereNumber('slip')->name('worker-shares.print');
+    Route::get('/bagi-hasil/{slip}/pdf', [WorkerShareSlipController::class, 'pdf'])->whereNumber('slip')->name('worker-shares.pdf');
+    Route::get('/bagi-hasil/{slip}/nota', [WorkerShareSlipController::class, 'attachment'])->whereNumber('slip')->name('worker-shares.attachment');
+    Route::post('/bagi-hasil/{slip}/pencairan', [WorkerShareSlipController::class, 'pay'])->whereNumber('slip')->name('worker-shares.pay');
+    Route::post('/bagi-hasil/{slip}/batal', [WorkerShareSlipController::class, 'cancel'])->whereNumber('slip')->name('worker-shares.cancel');
+    Route::post('/pencairan-slip/{payment}/batal', [WorkerShareSlipController::class, 'cancelPayment'])->whereNumber('payment')->name('worker-shares.cancel-payment');
+    Route::post('/penjualan-panen/{sale}/simulasi-slip', [WorkerShareSlipController::class, 'preview'])->whereNumber('sale')->name('worker-shares.preview');
+    Route::post('/penjualan-panen/{sale}/slip', [WorkerShareSlipController::class, 'issue'])->whereNumber('sale')->name('worker-shares.issue');
+    Route::get('/harga-pembeli', [BuyerPriceController::class, 'index'])->name('buyer-prices.index');
+    Route::post('/harga-pembeli', [BuyerPriceController::class, 'store'])->name('buyer-prices.store');
+    Route::get('/stok-pupuk', [FarmStockController::class, 'index'])->name('farm-stock.index');
+    Route::post('/stok-pupuk', [FarmStockController::class, 'store'])->name('farm-stock.store');
+    Route::post('/stok-pupuk/{movement}/pembalik', [FarmStockController::class, 'reverse'])->whereNumber('movement')->name('farm-stock.reverse');
+    Route::get('/utang-pekerja', [WorkerDebtController::class, 'index'])->name('worker-debts.index');
+    Route::post('/utang-pekerja', [WorkerDebtController::class, 'store'])->name('worker-debts.store');
+    Route::post('/utang-pekerja/{debt}/pembayaran', [WorkerDebtController::class, 'pay'])->whereNumber('debt')->name('worker-debts.pay');
+    Route::post('/utang-pekerja/{debt}/batal', [WorkerDebtController::class, 'cancel'])->whereNumber('debt')->name('worker-debts.cancel');
+    Route::post('/pembayaran-utang/{payment}/batal', [WorkerDebtController::class, 'cancelPayment'])->whereNumber('payment')->name('worker-debts.cancel-payment');
+    Route::get('/log-pengangkut', [HarvestSaleController::class, 'shippingLog'])->name('harvest-sales.shipping-log');
+    Route::get('/rekap-penjualan/ekspor/{format}', [SalesRecapController::class, 'export'])->whereIn('format', ['pdf', 'xlsx'])->name('sales-recap.export');
+    Route::get('/rekap-penjualan', [SalesRecapController::class, 'index'])->name('sales-recap.index');
     Route::get('/penjualan-panen/{sale}/invoice', [HarvestSaleController::class, 'invoice'])->name('harvest-sales.invoice');
     Route::patch('/penjualan-panen/{sale}/pengiriman', [HarvestSaleController::class, 'shipping'])->name('harvest-sales.shipping');
     Route::resource('penjualan-panen', HarvestSaleController::class)->parameters(['penjualan-panen' => 'sale'])->names('harvest-sales');

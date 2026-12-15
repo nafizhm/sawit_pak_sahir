@@ -1,0 +1,8 @@
+@extends('admin.layout')
+@section('title', 'Pengingat Pupuk dan Cicilan')
+@section('section', 'Pengingat Kebun')
+@section('content')
+<div class="page-header"><div><h1>Pengingat Pupuk dan Cicilan</h1><p class="text-muted">Diperbarui otomatis dari jadwal dan pembayaran saat halaman dibuka. Tidak mengirim pesan ke luar aplikasi.</p></div></div>
+<form class="panel mb-3" method="get" action="{{ route('plantation-reminders.index') }}"><label for="reminder-type">Jenis Pengingat</label><div class="input-group"><select class="form-control" id="reminder-type" name="type"><option value="">Semua pengingat</option>@foreach(['fertilization_due' => 'Jadwal Pupuk Bulan ke-4', 'installment_due' => 'Cicilan / Tunggakan Pupuk', 'cash_advance' => 'Kasbon'] as $value => $label)<option value="{{ $value }}" @selected($type === $value)>{{ $label }}</option>@endforeach</select><div class="input-group-append"><button class="btn btn-primary">Tampilkan</button></div></div></form>
+@forelse($reminders as $reminder)<section class="panel mb-3"><h2 class="h5">{{ $reminder['title'] }}</h2><p><strong>{{ $reminder['worker_name'] }}</strong> / Tagihan #{{ $reminder['debt_id'] }}</p><p>{{ $reminder['message'] }}</p><p>{{ $reminder['type'] === 'fertilization_due' ? 'Sisa utang siklus' : 'Nominal yang masih perlu dibayar' }}: Rp{{ number_format($reminder['amount'], 0, ',', '.') }}</p><p class="text-muted small">Acuan jadwal: {{ $reminder['due_on'] }}</p>@can('menu-access', ['worker_debts', 'read'])<a href="{{ route('worker-debts.index') }}">Periksa buku kasbon / cicilan</a>@endcan</section>@empty<section class="panel"><p>Tidak ada pengingat aktif untuk lingkup akses dan filter ini.</p></section>@endforelse
+@endsection

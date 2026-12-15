@@ -12,3 +12,9 @@ $(document).on('input', '[data-rupiah-input]', function () {
     }
     this.setSelectionRange(cursor, cursor);
 });
+
+document.addEventListener('formdata', (event) => {
+    event.target.querySelectorAll('[data-rupiah-input][name]').forEach((input) => {
+        event.formData.set(input.name, input.value.replace(/[^0-9]/g, ''));
+    });
+}, true);

@@ -89,6 +89,7 @@ $('#master-modal').on('show.bs.modal', async function (event) {
             throw new Error('Form tidak dapat dibuka. Periksa izin akun atau muat ulang halaman.');
         }
         content.innerHTML = await response.text();
+        document.dispatchEvent(new CustomEvent('master:loaded', { detail: { content } }));
         $('#master-modal').modal('handleUpdate');
         content.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
     } catch (error) {
@@ -115,6 +116,9 @@ $(document).on('submit', '[data-master-form]', async function (event) {
     const label = form.querySelector('[data-master-save-label]');
     const buttons = form.querySelectorAll('button');
     const body = new FormData(form);
+    form.querySelectorAll('[data-rupiah-input][name]').forEach((input) => {
+        body.set(input.name, input.value.replace(/[^0-9]/g, ''));
+    });
     masterSaving = true;
     form.setAttribute('aria-busy', 'true');
     errors.hidden = true;
@@ -144,7 +148,7 @@ $(document).on('click', '[data-master-delete]', async function () {
     const result = await Swal.fire({
         icon: 'warning', title: 'Hapus Data?', text: button.dataset.name + '. Data yang dihapus tidak dapat dikembalikan.',
         showCancelButton: true, confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal',
-        showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+        backdrop: true, showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
         preConfirm: async () => {
             try {
                 return await masterRequest(button.dataset.masterDelete, { method: 'DELETE' });

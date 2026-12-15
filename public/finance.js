@@ -218,7 +218,7 @@ $(document).on('click', '[data-finance-delete]', async function () {
     const result = await Swal.fire({
         icon: 'warning', title: 'Hapus Data?', text: button.dataset.name,
         showCancelButton: true, confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal',
-        showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+        backdrop: true, showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
         preConfirm: async () => {
             try {
                 return await financeRequest(button.dataset.financeDelete, { method: 'DELETE' });

@@ -2,7 +2,7 @@
 @section('title', 'Manajemen Panen')
 @section('section', 'Manajemen Panen')
 @section('content')
-    <div class="page-header"><div><h1>Manajemen Panen</h1><p class="muted">Catatan panen per bidang setiap 20 hari.</p></div></div>
+    <div class="page-header"><div><h1>Manajemen Panen</h1><p class="muted">Catat panen yang belum dijual atau periksa sisa panen. Untuk panen sekaligus penjualan, gunakan Transaksi Panen Terpadu.</p></div></div>
     @if(auth()->user()->user_type === 'pengawas' && !auth()->user()->supervisor_id)<div class="alert alert-info">Minta admin menghubungkan akun Anda ke data Pengawas melalui Pengaturan Pengguna, lalu memberikan Hak Akses Manajemen Panen.</div>@endif
     <form class="panel harvest-month-filter" method="get" action="{{ route('harvests.index') }}">
         <div><label for="harvest-month">Bulan Panen</label><select id="harvest-month" name="month_number" required>@foreach(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] as $index => $label)<option value="{{ $index + 1 }}" @selected((int) substr($month, 5, 2) === $index + 1)>{{ $label }}</option>@endforeach</select></div>

@@ -29,6 +29,8 @@ class AccountSettingsTest extends TestCase
         $this->assertTrue(Hash::check('password123', $account->password));
         $this->assertSame($worker->id, $account->worker_id);
         $this->assertFalse($account->hasMenuAccess('settings_access'));
+        $this->assertTrue($account->hasMenuAccess('plantation_analytics'));
+        $this->assertFalse($account->hasMenuAccess('dashboard'));
         $this->get(route('settings.users.index'))->assertOk()->assertSee($worker->name);
         $this->get(route('settings.users.edit', $account))->assertOk();
         $oldHash = $account->password;
@@ -166,6 +168,20 @@ class AccountSettingsTest extends TestCase
                 $account->permissions = [];
             }
         }
+    }
+
+    public function test_new_revision_menus_are_explicitly_available_for_supported_roles_only(): void
+    {
+        $worker = User::factory()->create(['user_type' => 'pekerja']);
+        $supervisor = User::factory()->create(['user_type' => 'pengawas']);
+
+        foreach (['plantation_analytics', 'plantation_reminders', 'whatsapp_sharing', 'worker_shares'] as $menu) {
+            $this->assertTrue($worker->roleAllows($menu, 'read'));
+            $this->assertFalse($worker->roleAllows($menu, 'create'));
+            $this->assertTrue($supervisor->roleAllows($menu, 'read'), 'Pengawas harus dapat diberi izin baca untuk '.$menu);
+        }
+        $this->assertFalse($worker->roleAllows('integrated_harvests', 'create'));
+        $this->assertFalse($worker->roleAllows('worker_shares', 'update'));
     }
 
     public function test_user_names_are_escaped_in_settings_pages(): void

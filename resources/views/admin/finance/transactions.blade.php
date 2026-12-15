@@ -5,6 +5,7 @@
     <div class="page-header"><div><h1>Transaksi</h1><p class="muted">{{ \Illuminate\Support\Carbon::parse($date)->locale('id')->translatedFormat('d F Y') }}</p></div>
         <button class="btn btn-outline-primary finance-calendar-button" type="button" data-toggle="modal" data-target="#finance-date-modal" aria-label="Filter tanggal transaksi" title="Filter tanggal"><i class="far fa-calendar-alt" aria-hidden="true"></i></button>
     </div>
+    <div class="alert alert-info">Buku kas ini memuat transaksi kas yang dicatat di sini, pembayaran pembeli, dan biaya kirim terkonfirmasi. Pencairan slip, kasbon, dan pergerakan stok dicatat pada buku masing-masing dan belum seluruhnya terhubung ke saldo kas ini.</div>
     <div id="finance-content" class="finance-transactions-content" data-refresh-url="{{ route('finance.transactions.index', ['date' => $date]) }}">@include('admin.finance.transaction-list')</div>
     @can('menu-access', ['finance_transactions', 'create'])
         <button class="btn btn-primary finance-add-button" type="button" data-toggle="modal" data-target="#finance-modal" data-url="{{ route('finance.transactions.create', ['date' => $date]) }}" aria-label="Tambah Transaksi" title="Tambah Transaksi"><i class="fas fa-plus" aria-hidden="true"></i></button>

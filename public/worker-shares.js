@@ -1,0 +1,25 @@
+document.querySelector('[data-reissue-preview]')?.addEventListener('click', async function () {
+    const form = this.form;
+    const output = form.querySelector('[data-reissue-output]');
+    const token = form.querySelector('[name="preview_token"]');
+    const save = form.querySelector('[data-reissue-save]');
+    token.value = '';
+    save.disabled = true;
+    this.disabled = true;
+    output.textContent = 'Menghitung simulasi revisi...';
+    try {
+        const response = await fetch(form.dataset.previewUrl, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value } });
+        if (response.redirected) { throw new Error('Sesi berakhir. Muat ulang halaman.'); }
+        const result = await response.json();
+        if (!response.ok) { throw new Error(result.errors ? Object.values(result.errors).flat().join('\n') : 'Simulasi gagal.'); }
+        const rupiah = value => 'Rp' + new Intl.NumberFormat('id-ID').format(value);
+        output.textContent = 'Hak pekerja: ' + rupiah(result.worker_share) + '. Pupuk: ' + rupiah(result.fertilizer_deduction) + '. Kasbon: ' + rupiah(result.cash_advance_deduction) + '. Bersih pekerja: ' + rupiah(result.net_payable) + '. Pemilik sebelum pupuk: ' + rupiah(result.owner_share) + '.';
+        token.value = result.preview_token;
+        save.disabled = false;
+    } catch (error) { output.textContent = error.message; }
+    finally { this.disabled = false; }
+});
+document.querySelector('[data-reissue-form]')?.addEventListener('submit', function (event) {
+    if (!this.querySelector('[name="preview_token"]').value) { event.preventDefault(); return; }
+    this.querySelector('[data-reissue-save]').disabled = true;
+});

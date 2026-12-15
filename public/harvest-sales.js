@@ -1,4 +1,7 @@
-$(document).on('input change', '#sale-quantity, #sale-price, #sale-harvest', function () {
+$(document).on('input change', '#sale-quantity, #sale-price, #sale-harvest', function (event) {
+    if (this.id === 'sale-price' && event.originalEvent) {
+        this.form.querySelector('#sale-reference-price').checked = false;
+    }
     const form = this.form;
     const quantity = form.querySelector('#sale-quantity');
     const price = form.querySelector('#sale-price').value.replace(/\./g, '');
@@ -12,13 +15,31 @@ $(document).on('input change', '#sale-quantity, #sale-price, #sale-harvest', fun
     form.querySelector('[data-sale-total]').textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(total);
 });
 
+$(document).on('change', '#sale-buyer-id, #sale-date, #sale-reference-price', function () {
+    const form = this.form;
+    const buyer = form.querySelector('#sale-buyer-id').selectedOptions[0];
+    if (!buyer?.value) {
+        return;
+    }
+    if (this.id === 'sale-buyer-id') {
+        form.querySelector('#sale-buyer').value = buyer.dataset.name;
+        form.querySelector('#sale-phone').value = buyer.dataset.phone;
+    }
+    if (form.querySelector('#sale-reference-price').checked) {
+        const date = form.querySelector('#sale-date').value;
+        const price = JSON.parse(buyer.dataset.prices).find((item) => item.date <= date);
+        form.querySelector('#sale-price').value = price ? new Intl.NumberFormat('id-ID').format(price.price) : '';
+        $(form.querySelector('#sale-price')).trigger('change');
+    }
+});
+
 $(document).on('click', '[data-sale-shipping]', async function () {
     const button = this;
     const isShipped = button.dataset.shipped === '1';
     const result = await Swal.fire({
         icon: 'question', title: isShipped ? 'Batalkan Status Pengiriman?' : 'Konfirmasi Sudah Dikirim?',
         text: button.dataset.invoice, showCancelButton: true, confirmButtonText: 'Ya, Konfirmasi', cancelButtonText: 'Batal',
-        showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+        backdrop: true, showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
         preConfirm: async () => {
             try {
                 return await masterRequest(button.dataset.saleShipping, { method: 'PATCH', body: new URLSearchParams({ is_shipped: isShipped ? '0' : '1' }) });

@@ -1,4 +1,43 @@
-$(document).on('input', '#harvested_on', function () {
+function filterHarvestAssignments(form) {
+    const worker = form.querySelector('[data-harvest-worker]');
+    const select = form.querySelector('select[name="assignment_id"]');
+    const date = form.querySelector('[name="harvested_on"]')?.value;
+    if (!worker || !select || !date) {
+        return;
+    }
+    const available = Array.from(select.options).filter((option) => {
+        if (!option.value) {
+            return false;
+        }
+        const matches = option.dataset.workerId === worker.value
+            && option.dataset.startsOn <= date
+            && (!option.dataset.endsOn || option.dataset.endsOn >= date);
+        option.hidden = !matches;
+        option.disabled = !matches;
+        return matches;
+    });
+    if (available.length === 1) {
+        select.value = available[0].value;
+    } else if (!available.some((option) => option.value === select.value)) {
+        select.value = '';
+    }
+    select.options[0].textContent = !worker.value ? 'Pilih pekerja terlebih dahulu'
+        : available.length ? 'Pilih blok' : 'Tidak ada penugasan pada tanggal ini';
+}
+
+document.addEventListener('master:loaded', (event) => {
+    const form = event.detail.content.querySelector('form');
+    if (form) {
+        filterHarvestAssignments(form);
+    }
+});
+
+$(document).on('change', '[data-harvest-worker]', function () {
+    filterHarvestAssignments(this.form);
+});
+
+$(document).on('input change', '#harvested_on', function () {
+    filterHarvestAssignments(this.form);
     const preview = this.form.querySelector('[data-harvest-period]');
     if (!this.value || !this.validity.valid) {
         return;

@@ -53,3 +53,42 @@ $(document).on('click', '[data-sale-shipping]', async function () {
         await afterMasterSave(result.value.message);
     }
 });
+
+let saleAttachmentUrl = null;
+let saleAttachmentRequest = null;
+$('#sale-attachment-modal').on('show.bs.modal', async function (event) {
+    const preview = this.querySelector('[data-sale-attachment-preview]');
+    preview.textContent = 'Memuat lampiran...';
+    saleAttachmentRequest = new AbortController();
+    const button = event.relatedTarget;
+    try {
+        const response = await fetch(button.dataset.url, { signal: saleAttachmentRequest.signal });
+        if (!response.ok || response.redirected) {
+            throw new Error('Lampiran tidak dapat dibuka. Periksa izin akun atau muat ulang halaman.');
+        }
+        const file = await response.blob();
+        saleAttachmentUrl = URL.createObjectURL(file);
+        const viewer = document.createElement(button.dataset.mime === 'application/pdf' ? 'iframe' : 'img');
+        viewer.src = saleAttachmentUrl;
+        viewer.className = 'finance-attachment-preview';
+        viewer.setAttribute(viewer.tagName === 'IFRAME' ? 'title' : 'alt', 'Lampiran penjualan');
+        const link = document.createElement('a');
+        link.href = button.dataset.url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'btn btn-outline-primary mt-2';
+        link.textContent = 'Buka Lampiran';
+        preview.replaceChildren(viewer, link);
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            preview.textContent = error.message;
+        }
+    }
+}).on('hidden.bs.modal', function () {
+    saleAttachmentRequest?.abort();
+    this.querySelector('[data-sale-attachment-preview]').replaceChildren();
+    if (saleAttachmentUrl) {
+        URL.revokeObjectURL(saleAttachmentUrl);
+        saleAttachmentUrl = null;
+    }
+});

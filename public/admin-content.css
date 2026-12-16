@@ -136,6 +136,10 @@ textarea { resize: vertical; }
 .harvest-month-filter #harvest-month { width: 8rem; }
 .harvest-month-filter #harvest-year { width: 5.5rem; }
 .harvest-month-filter .btn { width: 44px; min-height: 46px; }
+.finance-month-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; width: fit-content; max-width: 100%; padding: .75rem; }
+.finance-month-filter #finance-month { width: 11rem; }
+.finance-month-filter #finance-year { width: 6rem; }
+.finance-month-filter .btn { min-height: 46px; }
 .harvest-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: 1rem; }
 .harvest-details dt { color: var(--muted); font-size: .8rem; font-weight: 400; }
 .harvest-details dd { margin: .1rem 0 0; overflow-wrap: anywhere; }

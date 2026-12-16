@@ -53,7 +53,7 @@
                         <tr>
                             <td class="text-nowrap"><strong class="d-block">{{ $sale->sale_date->format('d/m/Y') }}</strong><a class="small d-block" href="{{ route('harvest-sales.show', $sale) }}">{{ $sale->invoice_number }}</a><small class="d-block text-muted">Input {{ $sale->created_at->format('d/m/Y H:i') }}</small></td>
                             <td class="sales-recap-worker"><strong class="d-block">{{ $sale->harvest->worker->name }}</strong><small class="d-block text-muted">{{ $sale->harvest->plot->name }}</small></td>
-                            <td class="sales-recap-buyer">{{ $sale->buyer_name }}</td>
+                            <td class="sales-recap-buyer">@if($sale->attachment_path)<button class="btn btn-link p-0 text-left" type="button" data-toggle="modal" data-target="#sale-attachment-modal" data-url="{{ route('harvest-sales.attachment', $sale) }}" data-mime="{{ $sale->attachment_mime }}" aria-label="Lihat lampiran {{ $sale->invoice_number }}">{{ $sale->buyer_name }}</button>@else{{ $sale->buyer_name }}@endif</td>
                             <td class="text-right text-nowrap"><strong class="d-block">Rp{{ number_format($sale->total_amount, 0, ',', '.') }}</strong><small class="d-block text-muted">{{ number_format((float) $sale->quantity_kg, 2, ',', '.') }} kg &times; Rp{{ number_format($sale->unit_price, 0, ',', '.') }}/kg</small></td>
                             <td class="text-right text-nowrap"><strong class="d-block">Rp{{ number_format($shippingAmount, 0, ',', '.') }}</strong><small class="d-block text-muted">Rp{{ number_format($sale->shippingRate(), 0, ',', '.') }}/kg</small></td>
                             <td><span class="badge {{ $sale->balance() === 0 ? 'badge-success' : ($sale->paidAmount() > 0 ? 'badge-warning' : 'badge-secondary') }}">{{ $sale->paymentStatus() }}</span><small class="d-block text-nowrap">Dibayar Rp{{ number_format($sale->paidAmount(), 0, ',', '.') }}</small><small class="d-block text-nowrap">Sisa Rp{{ number_format($sale->balance(), 0, ',', '.') }}</small></td>
@@ -96,6 +96,10 @@
         </div>
         @include('admin.pagination', ['paginator' => $sales])
     </section>
+    <div class="modal fade" id="sale-attachment-modal" tabindex="-1" aria-labelledby="sale-attachment-title" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title h5" id="sale-attachment-title">Lampiran Penjualan</h2><button class="close" type="button" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body" data-sale-attachment-preview></div>
+    </div></div></div>
     @include('admin.harvest-sales.dialog')
     @include('admin.master.assets', ['usesDataTable' => false])
 @endsection

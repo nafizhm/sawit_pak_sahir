@@ -6,7 +6,7 @@
     @if($errors->any())<div class="alert alert-danger" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
     <div class="collapse" id="operating-filters">
     <form class="panel operating-filter" method="get" action="{{ route('operating-expenses.index') }}">
-        <div class="operating-filter-wide"><label for="filter-plot">Bidang</label><select id="filter-plot" name="plot_id"><option value="">Semua bidang</option>@foreach($plots as $plot)<option value="{{ $plot->id }}" @selected((string) ($filters['plot_id'] ?? '') === (string) $plot->id)>{{ $plot->name }}{{ $plot->active ? '' : ' (Nonaktif)' }}</option>@endforeach</select></div>
+        <div class="operating-filter-wide"><label for="filter-worker">Nama Pekerja</label><select id="filter-worker" name="worker_id"><option value="">Semua pekerja</option>@foreach($workers as $worker)<option value="{{ $worker->id }}" @selected((string) ($filters['worker_id'] ?? '') === (string) $worker->id)>{{ $worker->name }}{{ $worker->active ? '' : ' (Nonaktif)' }}</option>@endforeach</select></div>
         <div><label for="date-from">Dari Tanggal</label><input type="date" id="date-from" name="date_from" value="{{ $filters['date_from'] }}" required></div>
         <div><label for="date-to">Sampai Tanggal</label><input type="date" id="date-to" name="date_to" value="{{ $filters['date_to'] }}" required></div>
         <div class="actions operating-filter-wide"><button class="btn btn-primary" type="submit">Tampilkan</button><a class="btn btn-outline-secondary" href="{{ route('operating-expenses.index') }}">Reset</a></div>

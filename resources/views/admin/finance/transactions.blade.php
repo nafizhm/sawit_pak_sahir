@@ -2,12 +2,12 @@
 @section('title', 'Transaksi')
 @section('section', 'Keuangan')
 @section('content')
-    <div class="page-header"><div><h1>Transaksi</h1><p class="muted">{{ \\Illuminate\\Support\\Carbon::createFromFormat('Y-m', $month)->locale('id')->translatedFormat('F Y') }}</p></div></div>
-    <form class="panel harvest-filter mb-3" method="get" action="{{ route('finance.transactions.index') }}">
+    <div class="page-header"><div><h1>Transaksi</h1><p class="muted">{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $month)->locale('id')->translatedFormat('F Y') }}</p></div></div>
+    <form class="panel finance-month-filter mb-3" method="get" action="{{ route('finance.transactions.index') }}">
         <div><label for="finance-month">Bulan</label><select id="finance-month" required>
             @foreach(range(1, 12) as $monthNumber)
                 @php($monthValue = sprintf('%04d-%02d', (int) substr($month, 0, 4), $monthNumber))
-                <option value="{{ $monthNumber }}" @selected((int) substr($month, 5, 2) === $monthNumber)>{{ \\Illuminate\\Support\\Carbon::createFromFormat('Y-m', $monthValue)->locale('id')->translatedFormat('F') }}</option>
+                <option value="{{ $monthNumber }}" @selected((int) substr($month, 5, 2) === $monthNumber)>{{ \Illuminate\Support\Carbon::createFromFormat('Y-m', $monthValue)->locale('id')->translatedFormat('F') }}</option>
             @endforeach
         </select></div>
         <div><label for="finance-year">Tahun</label><select id="finance-year" required>

@@ -7,6 +7,7 @@ use App\Models\FinancialTransaction;
 use App\Models\Plot;
 use App\Models\TransactionCategory;
 use App\Models\User;
+use App\Models\Worker;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,15 +25,20 @@ class OperatingExpenseController extends Controller
     {
         Gate::authorize('menu-access', ['operating_expenses', 'read']);
         $request->mergeIfMissing(['date_from' => today()->startOfMonth()->toDateString(), 'date_to' => today()->toDateString()]);
-        $filters = $request->validate(['plot_id' => 'nullable|integer', 'date_from' => 'required|date_format:Y-m-d', 'date_to' => 'required|date_format:Y-m-d|after_or_equal:date_from']);
-        if (! empty($filters['plot_id'])) {
-            $this->plots($request->user())->findOrFail($filters['plot_id']);
+        $filters = $request->validate(['worker_id' => 'nullable|integer|exists:workers,id', 'date_from' => 'required|date_format:Y-m-d', 'date_to' => 'required|date_format:Y-m-d|after_or_equal:date_from']);
+        $workers = Worker::query()->whereHas('assignments', fn (Builder $assignments) => $assignments
+            ->whereIn('plot_id', $this->plots($request->user())->select('id')))->orderBy('name')->get();
+        if (! empty($filters['worker_id'])) {
+            $workers->firstWhere('id', $filters['worker_id']) ?? abort(404);
         }
         $query = $this->query($request->user())->whereDate('transaction_date', '>=', $filters['date_from'])->whereDate('transaction_date', '<=', $filters['date_to'])
-            ->when($filters['plot_id'] ?? null, fn (Builder $query, $id) => $query->where('plot_id', $id));
+            ->when($filters['worker_id'] ?? null, fn (Builder $query, $workerId) => $query->whereHas('plot.assignments', fn (Builder $assignments) => $assignments
+                ->where('worker_id', $workerId)
+                ->whereColumn('assignments.starts_on', '<=', 'financial_transactions.transaction_date')
+                ->where(fn (Builder $assignments) => $assignments->whereNull('assignments.ends_on')->orWhereColumn('assignments.ends_on', '>=', 'financial_transactions.transaction_date'))));
 
         return view($request->ajax() ? 'admin.operating-expenses.list' : 'admin.operating-expenses.index', [
-            'filters' => $filters, 'plots' => $this->plots($request->user())->orderBy('name')->get(),
+            'filters' => $filters, 'workers' => $workers,
             'total' => (int) (clone $query)->sum('amount'), 'count' => (clone $query)->count(),
             'expenses' => $query->latest('transaction_date')->latest('id')->paginate(15)->withQueryString(),
         ]);

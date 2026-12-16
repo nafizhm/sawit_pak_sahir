@@ -64,6 +64,7 @@ Route::prefix('admin')->middleware(['auth', 'can:enter-application'])->group(fun
     Route::get('/rekap-penjualan/ekspor/{format}', [SalesRecapController::class, 'export'])->whereIn('format', ['pdf', 'xlsx'])->name('sales-recap.export');
     Route::get('/rekap-penjualan', [SalesRecapController::class, 'index'])->name('sales-recap.index');
     Route::get('/penjualan-panen/{sale}/invoice', [HarvestSaleController::class, 'invoice'])->name('harvest-sales.invoice');
+    Route::get('/penjualan-panen/{sale}/lampiran', [HarvestSaleController::class, 'attachment'])->name('harvest-sales.attachment');
     Route::patch('/penjualan-panen/{sale}/pengiriman', [HarvestSaleController::class, 'shipping'])->name('harvest-sales.shipping');
     Route::resource('penjualan-panen', HarvestSaleController::class)->parameters(['penjualan-panen' => 'sale'])->names('harvest-sales');
     Route::prefix('penjualan-panen/{sale}/pembayaran')->name('sale-payments.')->group(function (): void {

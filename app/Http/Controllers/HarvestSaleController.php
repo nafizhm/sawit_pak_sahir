@@ -17,8 +17,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class HarvestSaleController extends Controller
 {
@@ -94,6 +96,19 @@ class HarvestSaleController extends Controller
 
         return view('admin.harvest-sales.invoice', ['sale' => $item,
             'payments' => $request->user()->can('menu-access', ['sale_payments', 'read']) ? $item->payments()->orderBy('paid_on')->orderBy('id')->get() : collect()]);
+    }
+
+    public function attachment(Request $request, int $sale): BinaryFileResponse
+    {
+        Gate::authorize('menu-access', ['harvest_sales', 'read']);
+        $item = $this->query($request->user())->findOrFail($sale);
+        abort_unless($item->attachment_path && Storage::disk('local')->exists($item->attachment_path), 404);
+
+        return response()->file(Storage::disk('local')->path($item->attachment_path), [
+            'Content-Type' => $item->attachment_mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function destroy(Request $request, int $sale): JsonResponse

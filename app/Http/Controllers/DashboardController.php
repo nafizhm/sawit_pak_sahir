@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Estate;
 use App\Models\FinancialTransaction;
 use App\Models\Harvest;
 use App\Models\HarvestSale;
@@ -24,6 +23,10 @@ class DashboardController extends Controller
 {
     public function home(Request $request): RedirectResponse|View
     {
+        if ($request->user()->hasMenuAccess('harvest_sales')) {
+            return to_route('sales-recap.index');
+        }
+
         if ($request->user()->hasMenuAccess('plantation_analytics')) {
             return to_route('plantation-analytics.index');
         }
@@ -33,9 +36,6 @@ class DashboardController extends Controller
         }
         if ($request->user()->hasMenuAccess('harvests')) {
             return to_route('harvests.index');
-        }
-        if ($request->user()->hasMenuAccess('harvest_sales')) {
-            return to_route('harvest-sales.index');
         }
         if ($request->user()->hasMenuAccess('operating_expenses')) {
             return to_route('operating-expenses.index');
@@ -68,10 +68,10 @@ class DashboardController extends Controller
         if ($request->user()->user_type === 'pekerja') {
             return view('admin.worker-dashboard', [
                 'worker' => $request->user()->worker,
-                'assignments' => $request->user()->worker->assignments()->with('plot.estate')->latest('starts_on')->paginate(10),
+                'assignments' => $request->user()->worker->assignments()->with('plot')->latest('starts_on')->paginate(10),
             ]);
         }
-        $activePlots = Plot::where('active', true)->whereHas('estate', fn (Builder $query) => $query->where('active', true));
+        $activePlots = Plot::where('active', true);
         $month = $request->validate(['month' => 'sometimes|required|date_format:Y-m'])['month'] ?? today()->format('Y-m');
         $start = Carbon::parse($month.'-01');
         $harvests = Harvest::query()->when(! $request->user()->is_super_admin && $request->user()->user_type === 'pengawas',
@@ -85,10 +85,10 @@ class DashboardController extends Controller
             $stock = (clone $harvests)->withSum(['sales as shipped_quantity' => fn (Builder $query) => $query->whereNotNull('shipped_at')], 'quantity_kg')
                 ->get()->sum(fn (Harvest $harvest) => max(0, HarvestSale::hundredths($harvest->weight_kg) - HarvestSale::hundredths($harvest->shipped_quantity ?? 0))) / 100;
             $monthlyHarvests = (clone $harvests)->where(fn (Builder $query) => $query->whereHas('sales', fn (Builder $query) => $query->where('calculation_version', 'legacy_monthly'))->orWhereDoesntHave('sales'))
-                ->with(['worker', 'plot.estate', 'supervisor', 'assignment', 'sales' => fn (HasMany $query) => $query->where('calculation_version', 'legacy_monthly'), 'sales.shippingExpense', 'sales.payments'])
+                ->with(['worker', 'plot', 'supervisor', 'assignment', 'sales' => fn (HasMany $query) => $query->where('calculation_version', 'legacy_monthly'), 'sales.shippingExpense', 'sales.payments'])
                 ->withSum(['sales' => fn (Builder $query) => $query->where('calculation_version', 'legacy_monthly')], 'total_amount')
                 ->whereBetween('harvested_on', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])->orderBy('id')->get();
-            $monthlyExpenses = FinancialTransaction::with(['category', 'creator', 'plot.estate', 'supervisor'])
+            $monthlyExpenses = FinancialTransaction::with(['category', 'creator', 'plot', 'supervisor'])
                 ->whereIn('plot_id', $monthlyHarvests->pluck('plot_id')->unique())
                 ->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'))
                 ->whereBetween('transaction_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
@@ -189,7 +189,6 @@ class DashboardController extends Controller
         }
 
         return view('admin.dashboard', [
-            'estates' => Estate::where('active', true)->count(),
             'stock' => $stock,
             'receivables' => $receivables,
             'shippingExpense' => $shippingExpense,

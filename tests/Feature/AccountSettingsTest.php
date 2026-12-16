@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Assignment;
-use App\Models\Estate;
+use App\Models\Plot;
 use App\Models\User;
 use App\Models\Worker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -88,21 +88,21 @@ class AccountSettingsTest extends TestCase
     {
         $owner = User::factory()->create(['is_super_admin' => true]);
         $account = User::factory()->create(['user_type' => 'pengawas']);
-        $estate = Estate::factory()->create();
-        $this->actingAs($owner)->get(route('settings.access.index', ['user_id' => $account->id]))->assertOk()->assertSee('Master Data / Lahan');
-        $this->put(route('settings.access.update', $account), ['permissions' => ['master_lahan' => ['read' => 1]]])->assertRedirect();
-        $this->actingAs($account->fresh())->get(route('master.index', 'lahan'))->assertOk()->assertDontSee('Tambah Lahan');
-        $this->get(route('master.show', ['lahan', $estate->id]))->assertOk();
-        $this->get(route('master.create', 'lahan'))->assertForbidden();
-        $this->post(route('master.store', 'lahan'), [])->assertForbidden();
-        $this->get(route('master.edit', ['lahan', $estate->id]))->assertForbidden();
-        $this->patch(route('master.update', ['lahan', $estate->id]), [])->assertForbidden();
-        $this->actingAs($owner)->put(route('settings.access.update', $account), ['permissions' => ['master_lahan' => ['read' => 1, 'create' => 1, 'update' => 1]]])->assertRedirect();
-        $this->actingAs($account->fresh())->post(route('master.store', 'lahan'), ['code' => 'IZIN-01', 'name' => 'Lahan Berizin', 'location' => 'Sukabumi', 'active' => 1])->assertRedirect();
-        $this->patch(route('master.update', ['lahan', $estate->id]), ['code' => $estate->code, 'name' => 'Nama Berubah', 'location' => $estate->location, 'active' => 1])->assertRedirect();
-        $this->assertDatabaseHas('estates', ['id' => $estate->id, 'name' => 'Nama Berubah']);
+        $plot = Plot::factory()->create();
+        $this->actingAs($owner)->get(route('settings.access.index', ['user_id' => $account->id]))->assertOk()->assertSee('Master Data / Bidang');
+        $this->put(route('settings.access.update', $account), ['permissions' => ['master_bidang' => ['read' => 1]]])->assertRedirect();
+        $this->actingAs($account->fresh())->get(route('master.index', 'bidang'))->assertOk()->assertDontSee('Tambah Bidang');
+        $this->get(route('master.show', ['bidang', $plot->id]))->assertOk();
+        $this->get(route('master.create', 'bidang'))->assertForbidden();
+        $this->post(route('master.store', 'bidang'), [])->assertForbidden();
+        $this->get(route('master.edit', ['bidang', $plot->id]))->assertForbidden();
+        $this->patch(route('master.update', ['bidang', $plot->id]), [])->assertForbidden();
+        $this->actingAs($owner)->put(route('settings.access.update', $account), ['permissions' => ['master_bidang' => ['read' => 1, 'create' => 1, 'update' => 1]]])->assertRedirect();
+        $this->actingAs($account->fresh())->post(route('master.store', 'bidang'), ['code' => 'IZIN-01', 'name' => 'Bidang Berizin', 'area' => 2.5, 'planting_year' => 2020, 'active' => 1])->assertRedirect();
+        $this->patch(route('master.update', ['bidang', $plot->id]), ['code' => $plot->code, 'name' => 'Nama Berubah', 'area' => $plot->area, 'planting_year' => $plot->planting_year, 'active' => 1])->assertRedirect();
+        $this->assertDatabaseHas('plots', ['id' => $plot->id, 'name' => 'Nama Berubah']);
         $this->actingAs($owner)->put(route('settings.access.update', $account), [])->assertRedirect();
-        $this->actingAs($account->fresh())->get(route('master.index', 'lahan'))->assertForbidden();
+        $this->actingAs($account->fresh())->get(route('master.index', 'bidang'))->assertForbidden();
     }
 
     public function test_user_settings_and_permission_changes_are_protected_from_unprivileged_requests(): void
@@ -122,7 +122,7 @@ class AccountSettingsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
         $account = User::factory()->create(['user_type' => 'admin']);
-        $this->put(route('settings.access.update', $account), ['permissions' => ['master_lahan' => ['create' => 1]]])->assertSessionHasErrors('permissions');
+        $this->put(route('settings.access.update', $account), ['permissions' => ['master_bidang' => ['create' => 1]]])->assertSessionHasErrors('permissions');
         $this->put(route('settings.access.update', $account), ['permissions' => ['unknown_menu' => ['read' => 1]]])->assertSessionHasErrors('permissions');
         $this->put(route('settings.access.update', $account), ['permissions' => ['dashboard' => ['delete' => 1]]])->assertSessionHasErrors('permissions.dashboard');
         $this->assertNull($account->fresh()->permissions);

@@ -91,13 +91,13 @@ class WorkerShareAccounting
             if (! hash_equals($plan['preview_token'], $previewToken)) {
                 throw ValidationException::withMessages(['preview_token' => 'Perhitungan berubah. Tampilkan simulasi terbaru sebelum menyimpan.']);
             }
-            $sale->load('harvest.worker', 'harvest.plot.estate');
+            $sale->load('harvest.worker', 'harvest.plot');
             $revision = (int) WorkerShareSlip::where('harvest_sale_id', $sale->id)->max('revision') + 1;
             $slip = WorkerShareSlip::create([
                 'number' => 'BH-'.$sale->id.'-R'.$revision, 'harvest_sale_id' => $sale->id, 'active_sale_id' => $sale->id, 'revision' => $revision,
                 'worker_id' => $workerId, 'supervisor_id' => $sale->harvest->supervisor_id, 'plot_id' => $sale->harvest->plot_id,
                 'sale_date' => $sale->sale_date->toDateString(), 'calculation_version' => self::VERSION,
-                'worker_name' => $sale->harvest->worker->name, 'plot_name' => $sale->harvest->plot->name, 'estate_name' => $sale->harvest->plot->estate->name,
+                'worker_name' => $sale->harvest->worker->name, 'plot_name' => $sale->harvest->plot->name, 'estate_name' => '',
                 'buyer_name' => $sale->buyer_name, 'quantity_kg' => $sale->quantity_kg, 'unit_price' => $sale->unit_price,
                 'gross_amount' => $plan['gross_amount'], 'shipping_amount' => $plan['shipping_amount'], 'worker_share' => $plan['worker_share'], 'owner_share' => $plan['owner_share'],
                 'fertilizer_deduction' => $plan['fertilizer_deduction'], 'cash_advance_deduction' => $plan['cash_advance_deduction'], 'net_payable' => $plan['net_payable'],

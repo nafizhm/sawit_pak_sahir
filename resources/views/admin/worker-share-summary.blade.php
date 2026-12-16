@@ -1,5 +1,5 @@
 <p><strong>{{ $slip->number }}</strong> / {{ $slip->sale_date->format('d/m/Y') }} / <strong>{{ $slip->status() }}</strong></p>
-<p>Pekerja: <strong>{{ $slip->worker_name }}</strong></p><p>Kebun / Blok: {{ $slip->estate_name }} / {{ $slip->plot_name }}</p><p>Pembeli: {{ $slip->buyer_name }}</p>
+<p>Pekerja: <strong>{{ $slip->worker_name }}</strong></p><p>Bidang: {{ $slip->plot_name }}</p><p>Pembeli: {{ $slip->buyer_name }}</p>
 @if($slip->cancelled_at)<p class="text-danger">Dibatalkan pada {{ $slip->cancelled_at->format('d/m/Y H:i') }}: {{ $slip->cancellation_reason }}</p>@endif
 <table class="table table-sm mt-3"><tbody>
 <tr><td>Penjualan ({{ number_format((float) $slip->quantity_kg, 2, ',', '.') }} kg &times; Rp{{ number_format($slip->unit_price, 0, ',', '.') }})</td><td class="text-right">Rp{{ number_format($slip->gross_amount, 0, ',', '.') }}</td></tr>

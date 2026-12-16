@@ -14,7 +14,6 @@ return [
         'operating_expenses' => ['label' => 'Biaya Operasional', 'actions' => ['create', 'read', 'update', 'delete']],
         'finance_transactions' => ['label' => 'Keuangan / Transaksi', 'actions' => ['create', 'read', 'update', 'delete']],
         'finance_categories' => ['label' => 'Keuangan / Kategori Transaksi', 'actions' => ['create', 'read', 'update', 'delete']],
-        'master_lahan' => ['label' => 'Master Data / Lahan', 'actions' => ['create', 'read', 'update', 'delete']],
         'master_bidang' => ['label' => 'Master Data / Bidang', 'actions' => ['create', 'read', 'update', 'delete']],
         'master_pekerja' => ['label' => 'Master Data / Pekerja', 'actions' => ['create', 'read', 'update', 'delete']],
         'master_pengawas' => ['label' => 'Master Data / Pengawas', 'actions' => ['create', 'read', 'update', 'delete']],

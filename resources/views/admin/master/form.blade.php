@@ -14,8 +14,6 @@
         <div class="flash notice">
             Siapkan <a href="{{ route('master.index', 'bidang') }}">bidang aktif</a> dan <a href="{{ route('master.index', 'pekerja') }}">pekerja aktif</a> sebelum membuat penugasan.
         </div>
-    @elseif ($master === 'bidang' && $options['estate_id']->isEmpty())
-        <div class="flash notice">Tambahkan <a href="{{ route('master.create', 'lahan') }}">lahan aktif</a> terlebih dahulu.</div>
     @endif
 
     <form class="panel data-form" method="post" action="{{ $item->exists ? route('master.update', [$master, $item->id]) : route('master.store', $master) }}">

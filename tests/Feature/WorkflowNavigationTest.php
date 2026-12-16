@@ -32,11 +32,24 @@ class WorkflowNavigationTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
         $response = $this->get(route('harvest-sales.shipping-log'))->assertOk();
-        $response->assertSeeInOrder(['TRANSAKSI HARIAN', 'LAPORAN', 'KEUANGAN & PERSEDIAAN', 'DATA REFERENSI']);
+        $response->assertDontSee('class="nav-header"', false)->assertDontSee('<p>Panen Tersedia</p>', false);
+        $response->assertSeeInOrder(['Rekap Semua Penjualan', 'Laporan Bagi Hasil', 'Kasbon / Cicilan Pekerja', 'Master Data', 'Pengaturan']);
         $response->assertDontSee('RINGKASAN')->assertDontSee('user-panel', false)->assertSee('aria-label="Menu profil"', false);
         $response->assertDontSee('Rekap Skema Lama')->assertDontSee('ARSIP')->assertDontSee('<p>Dashboard</p>', false);
         $response->assertSee('class="nav-link active" href="'.route('harvest-sales.shipping-log').'"', false);
         $response->assertDontSee('class="nav-link active" href="'.route('harvest-sales.index').'"', false);
+    }
+
+    public function test_login_and_home_open_sales_recap_even_with_an_old_intended_page(): void
+    {
+        $owner = User::factory()->create(['is_super_admin' => true, 'username' => 'pemilik', 'password' => 'password123']);
+        $this->withSession(['url.intended' => route('plantation-analytics.index')])
+            ->post(route('login.store'), ['username' => $owner->username, 'password' => 'password123'])
+            ->assertRedirect(route('sales-recap.index'));
+        $this->get(route('home'))->assertRedirect(route('sales-recap.index'));
+        $this->get(route('sales-recap.index'))->assertOk()->assertSee(route('plantation-analytics.index'))
+            ->assertSeeInOrder(['Rekap Semua Penjualan', 'Pengingat', 'Laporan Bagi Hasil'])
+            ->assertDontSee('<p>Dasbor Analisa Kebun</p>', false);
     }
 
     public function test_owner_period_result_deducts_cycle_cost_once_and_can_be_negative(): void

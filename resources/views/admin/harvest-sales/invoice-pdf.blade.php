@@ -32,7 +32,7 @@
         </table>
     </td></tr></table>
     <table class="items"><thead><tr><th>Uraian / Asal Barang</th><th class="number">Jumlah (kg)</th><th class="number">Harga / kg</th><th class="number">Jumlah</th></tr></thead><tbody><tr>
-        <td><strong>Hasil Panen Sawit</strong><p>{{ $sale->harvest->plot->estate->name }} / {{ $sale->harvest->plot->name }}</p><p>Pekerja: {{ $sale->harvest->worker->name }}</p><p>Pengawas: {{ $sale->harvest->supervisor->name }}</p><p>Tanggal panen: {{ $sale->harvest->harvested_on->format('d/m/Y') }}</p></td>
+        <td><strong>Hasil Panen Sawit</strong><p>{{ $sale->harvest->plot->name }}</p><p>Pekerja: {{ $sale->harvest->worker->name }}</p><p>Pengawas: {{ $sale->harvest->supervisor->name }}</p><p>Tanggal panen: {{ $sale->harvest->harvested_on->format('d/m/Y') }}</p></td>
         <td class="number">{{ number_format((float) $sale->quantity_kg, 2, ',', '.') }}</td><td class="number">Rp {{ number_format($sale->unit_price, 0, ',', '.') }}</td><td class="number">Rp {{ number_format($sale->total_amount, 0, ',', '.') }}</td>
     </tr></tbody></table>
     <table class="totals"><tr><td>Total Penjualan</td><td class="number">Rp {{ number_format($sale->total_amount, 0, ',', '.') }}</td></tr><tr><td>Sudah Dibayar</td><td class="number">Rp {{ number_format($sale->paidAmount(), 0, ',', '.') }}</td></tr><tr><td><strong>Sisa Tagihan</strong></td><td class="number"><strong>Rp {{ number_format($sale->balance(), 0, ',', '.') }}</strong></td></tr></table>

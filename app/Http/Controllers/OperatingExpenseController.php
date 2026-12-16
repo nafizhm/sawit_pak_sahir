@@ -98,7 +98,7 @@ class OperatingExpenseController extends Controller
 
     private function query(User $user): Builder
     {
-        $query = FinancialTransaction::with(['category', 'plot.estate', 'supervisor'])->whereNotNull('plot_id')->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
+        $query = FinancialTransaction::with(['category', 'plot', 'supervisor'])->whereNotNull('plot_id')->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where('supervisor_id', $user->supervisor_id ?? 0);
         }
@@ -111,7 +111,7 @@ class OperatingExpenseController extends Controller
 
     private function plots(User $user): Builder
     {
-        $query = Plot::with('estate');
+        $query = Plot::query();
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where(fn (Builder $query) => $query->whereHas('assignments', fn (Builder $query) => $query->where('supervisor_id', $user->supervisor_id ?? 0))
                 ->orWhereHas('expenses', fn (Builder $query) => $query->where('supervisor_id', $user->supervisor_id ?? 0)));
@@ -127,7 +127,7 @@ class OperatingExpenseController extends Controller
     {
         return view('admin.operating-expenses.modal', [
             'item' => $item,
-            'plots' => $this->plots($request->user())->where(fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('active', true)->whereHas('estate', fn (Builder $query) => $query->where('active', true)))->orWhere('id', $item->plot_id))->orderBy('name')->get(),
+            'plots' => $this->plots($request->user())->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $item->plot_id))->orderBy('name')->get(),
             'categories' => TransactionCategory::where('type', 'expense')->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $item->transaction_category_id))->orderBy('name')->get(),
         ]);
     }
@@ -160,8 +160,8 @@ class OperatingExpenseController extends Controller
                         throw ValidationException::withMessages(['expense' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
                     }
                 }
-                if ((! $plot->active || ! $plot->estate->active) && $item->plot_id !== $plot->id) {
-                    throw ValidationException::withMessages(['plot_id' => 'Pilih bidang dari lahan aktif.']);
+                if (! $plot->active && $item->plot_id !== $plot->id) {
+                    throw ValidationException::withMessages(['plot_id' => 'Pilih bidang aktif.']);
                 }
                 if ($category->type !== 'expense' || (! $category->active && $item->transaction_category_id !== $category->id)) {
                     throw ValidationException::withMessages(['transaction_category_id' => 'Pilih kategori pengeluaran yang aktif.']);

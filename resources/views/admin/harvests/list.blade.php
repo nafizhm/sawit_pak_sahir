@@ -11,7 +11,7 @@
                     <tr>
                         <td class="operating-narrow text-center">{{ $harvests->firstItem() + $loop->index }}</td>
                         <td class="operating-narrow"><strong>{{ $harvest->harvested_on->format('d/m/Y') }}</strong><small class="d-block text-muted">s/d {{ $harvest->period_end->format('d/m/Y') }}</small><small class="d-block text-muted">Berikutnya: {{ $harvest->harvested_on->addDays(20)->format('d/m/Y') }}</small></td>
-                        <td><strong>{{ $harvest->plot->name }}</strong><small class="d-block text-muted">{{ $harvest->plot->estate->name }}</small>@if($harvest->notes)<span class="operating-description text-muted" title="{{ $harvest->notes }}">{{ $harvest->notes }}</span>@endif</td>
+                        <td><strong>{{ $harvest->plot->name }}</strong>@if($harvest->notes)<span class="operating-description text-muted" title="{{ $harvest->notes }}">{{ $harvest->notes }}</span>@endif</td>
                         <td>{{ $harvest->worker->name }}</td>
                         <td>{{ $harvest->supervisor->name }}</td>
                         <td class="operating-narrow text-right text-primary font-weight-bold">{{ number_format((float) $harvest->weight_kg, 2, ',', '.') }} kg</td>

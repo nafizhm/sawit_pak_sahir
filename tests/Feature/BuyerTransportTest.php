@@ -18,12 +18,16 @@ class BuyerTransportTest extends TestCase
     public function test_buyer_and_input_masters_support_validated_crud(): void
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        $this->postJson(route('master.store', 'pembeli'), ['name' => 'PKS Utama', 'type' => 'pks', 'phone' => '081234567890', 'address' => 'Jalan Kebun', 'active' => 1])->assertOk();
+        $this->postJson(route('master.store', 'pembeli'), ['name' => 'PKS Utama', 'phone' => '081234567890', 'address' => 'Jalan Kebun', 'active' => 1])->assertOk();
         $buyer = Buyer::firstOrFail();
         $this->get(route('master.index', 'pembeli'))->assertOk()->assertSee('PKS Utama');
-        $this->get(route('master.edit', ['pembeli', $buyer->id]))->assertOk()->assertSee('name="type"', false);
-        $this->patchJson(route('master.update', ['pembeli', $buyer->id]), ['name' => 'Agen Utama', 'type' => 'agent', 'active' => 1])->assertOk();
-        $this->assertDatabaseHas('buyers', ['id' => $buyer->id, 'type' => 'agent']);
+        $this->get(route('master.create', 'pembeli'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertDontSee('name="type"', false);
+        $legacy = Buyer::factory()->create(['type' => 'agent']);
+        $this->patchJson(route('master.update', ['pembeli', $legacy->id]), ['name' => 'Pembeli Lama', 'active' => 1])->assertOk();
+        $this->assertSame('agent', $legacy->fresh()->type);
+        $this->get(route('master.edit', ['pembeli', $buyer->id]))->assertOk()->assertDontSee('name="type"', false);
+        $this->patchJson(route('master.update', ['pembeli', $buyer->id]), ['name' => 'Agen Utama', 'active' => 1])->assertOk();
+        $this->assertDatabaseHas('buyers', ['id' => $buyer->id, 'name' => 'Agen Utama', 'type' => null]);
         $this->postJson(route('master.store', 'pupuk'), ['name' => 'NPK', 'type' => 'fertilizer', 'unit' => 'kg', 'reference_price' => 10000, 'active' => 1])->assertOk();
         $this->get(route('master.index', 'pupuk'))->assertOk()->assertSee('NPK');
         $this->postJson(route('master.store', 'pupuk'), ['name' => 'Tidak valid', 'type' => 'invalid', 'unit' => 'kg', 'reference_price' => -1, 'active' => 1])->assertUnprocessable()->assertJsonValidationErrors(['type', 'reference_price']);

@@ -5,14 +5,23 @@
     <div class="page-header">
         <div>
             <h1>Laporan Rekap Semua Penjualan</h1>
-            <p class="muted">Transaksi legacy dan terpadu, diurutkan menurut waktu input terbaru. Tarif angkut ditampilkan terpisah dari pengeluaran yang sudah dicatat saat pengiriman.</p>
+            <p class="muted">Kelola penjualan, pembayaran pembeli, invoice, dan pengiriman. Transaksi diurutkan menurut waktu input terbaru.</p>
         </div>
-        <div class="d-flex flex-wrap" style="gap:.5rem">
-            <a class="btn btn-outline-primary" href="{{ route('sales-recap.export', ['format' => 'xlsx'] + request()->query()) }}">Ekspor Excel</a>
-            <a class="btn btn-outline-primary" href="{{ route('sales-recap.export', ['format' => 'pdf'] + request()->query()) }}">Ekspor PDF</a>
+        <div class="d-flex flex-wrap align-items-center" style="gap:.5rem">
             @can('menu-access', ['integrated_harvests', 'create'])
                 <a class="btn btn-primary" href="{{ route('integrated-harvests.create') }}">+ Inputan Baru</a>
             @endcan
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="sales-page-actions" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Lainnya</button>
+                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="sales-page-actions">
+                    @can('menu-access', ['plantation_analytics', 'read'])
+                        <a class="dropdown-item" href="{{ route('plantation-analytics.index') }}">Dasbor Analisa Kebun</a>
+                        <div class="dropdown-divider"></div>
+                    @endcan
+                    <a class="dropdown-item" href="{{ route('sales-recap.export', ['format' => 'xlsx'] + request()->query()) }}">Ekspor Excel</a>
+                    <a class="dropdown-item" href="{{ route('sales-recap.export', ['format' => 'pdf'] + request()->query()) }}">Ekspor PDF</a>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -28,36 +37,63 @@
         </div>
     </form>
 
-    <section class="stats" aria-label="Total penjualan sesuai filter">
-        <div class="stat-card"><span class="stat-name">Total berat terjual</span><strong>{{ number_format($totals['quantity'], 2, ',', '.') }} kg</strong><small class="muted">Seluruh hasil filter</small></div>
-        <div class="stat-card"><span class="stat-name">Total penjualan kotor</span><strong>Rp{{ number_format($totals['gross'], 0, ',', '.') }}</strong><small class="muted">Berat × harga jual</small></div>
-        <div class="stat-card"><span class="stat-name">Total biaya angkut bertarif</span><strong>Rp{{ number_format($totals['shipping'], 0, ',', '.') }}</strong><small class="muted">Biaya realisasi dicatat saat pengiriman dikonfirmasi</small></div>
+    <section class="sales-recap-totals" aria-label="Total penjualan sesuai filter">
+        <div><span>Berat terjual</span><strong>{{ number_format($totals['quantity'], 2, ',', '.') }} kg</strong></div>
+        <div><span>Penjualan kotor</span><strong>Rp{{ number_format($totals['gross'], 0, ',', '.') }}</strong></div>
+        <div><span>Angkut bertarif</span><strong>Rp{{ number_format($totals['shipping'], 0, ',', '.') }}</strong></div>
     </section>
 
     <section class="panel">
         <div class="table-responsive">
-            <table class="table table-sm table-striped table-hover mb-0">
-                <thead><tr><th>Waktu input terbaru</th><th>Nama pekerja / bidang</th><th>Tujuan jual</th><th class="text-right">Berat</th><th class="text-right">Harga/kg</th><th class="text-right">Penjualan</th><th class="text-right">Angkut</th><th>Status kirim / biaya</th><th>Aksi</th></tr></thead>
+            <table class="table table-striped table-hover sales-recap-table mb-0">
+                <thead><tr><th scope="col">Transaksi</th><th scope="col">Pekerja / Bidang</th><th scope="col">Pembeli</th><th scope="col" class="text-right">Penjualan</th><th scope="col" class="text-right">Angkut</th><th scope="col">Pembayaran</th><th scope="col">Pengiriman</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody>
                     @forelse($sales as $sale)
                         @php($shippingAmount = \App\Models\HarvestSale::calculateTotal((string) $sale->quantity_kg, $sale->shippingRate()))
                         <tr>
-                            <td>{{ $sale->created_at->format('d/m/Y H:i') }}<small class="d-block text-muted">Jual {{ $sale->sale_date->format('d/m/Y') }}</small></td>
-                            <td>{{ $sale->harvest->worker->name }}<small class="d-block text-muted">{{ $sale->harvest->plot->name }}</small></td>
-                            <td>{{ $sale->buyer_name }}<small class="d-block text-muted">{{ $sale->invoice_number }}</small></td>
-                            <td class="text-right">{{ number_format((float) $sale->quantity_kg, 2, ',', '.') }} kg</td>
-                            <td class="text-right">Rp{{ number_format($sale->unit_price, 0, ',', '.') }}</td>
-                            <td class="text-right">Rp{{ number_format($sale->total_amount, 0, ',', '.') }}</td>
-                            <td class="text-right">Rp{{ number_format($shippingAmount, 0, ',', '.') }}<small class="d-block text-muted">Rp{{ number_format($sale->shippingRate(), 0, ',', '.') }}/kg</small></td>
+                            <td class="text-nowrap"><strong class="d-block">{{ $sale->sale_date->format('d/m/Y') }}</strong><a class="small d-block" href="{{ route('harvest-sales.show', $sale) }}">{{ $sale->invoice_number }}</a><small class="d-block text-muted">Input {{ $sale->created_at->format('d/m/Y H:i') }}</small></td>
+                            <td class="sales-recap-worker"><strong class="d-block">{{ $sale->harvest->worker->name }}</strong><small class="d-block text-muted">{{ $sale->harvest->plot->name }}</small></td>
+                            <td class="sales-recap-buyer">{{ $sale->buyer_name }}</td>
+                            <td class="text-right text-nowrap"><strong class="d-block">Rp{{ number_format($sale->total_amount, 0, ',', '.') }}</strong><small class="d-block text-muted">{{ number_format((float) $sale->quantity_kg, 2, ',', '.') }} kg &times; Rp{{ number_format($sale->unit_price, 0, ',', '.') }}/kg</small></td>
+                            <td class="text-right text-nowrap"><strong class="d-block">Rp{{ number_format($shippingAmount, 0, ',', '.') }}</strong><small class="d-block text-muted">Rp{{ number_format($sale->shippingRate(), 0, ',', '.') }}/kg</small></td>
+                            <td><span class="badge {{ $sale->balance() === 0 ? 'badge-success' : ($sale->paidAmount() > 0 ? 'badge-warning' : 'badge-secondary') }}">{{ $sale->paymentStatus() }}</span><small class="d-block text-nowrap">Dibayar Rp{{ number_format($sale->paidAmount(), 0, ',', '.') }}</small><small class="d-block text-nowrap">Sisa Rp{{ number_format($sale->balance(), 0, ',', '.') }}</small></td>
                             <td><span class="badge {{ $sale->shipped_at ? 'badge-success' : 'badge-secondary' }}">{{ $sale->shipped_at ? 'Sudah dikirim' : 'Belum dikirim' }}</span><small class="d-block">{{ $sale->shippingExpense ? 'Pengeluaran dicatat' : 'Pengeluaran belum dicatat' }}</small></td>
-                            <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{ $sale->activeSlip ? route('worker-shares.show', $sale->activeSlip) : route('harvest-sales.show', $sale) }}">{{ $sale->activeSlip ? 'Detail slip' : 'Detail penjualan' }}</a>@if(!$sale->activeSlip)<small class="d-block text-muted">Slip individual tidak tersedia</small>@endif @if($sale->transporter_phone && auth()->user()->can('menu-access', ['whatsapp_sharing', 'read']))<a class="btn btn-sm btn-outline-success mt-1" href="{{ route('whatsapp.transporter', $sale) }}">Cek WA sopir</a>@endif</td>
+                            <td class="text-right">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" id="sale-actions-{{ $sale->id }}" data-toggle="dropdown" data-boundary="viewport" aria-haspopup="true" aria-expanded="false" aria-label="Aksi penjualan {{ $sale->invoice_number }}">Aksi</button>
+                                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="sale-actions-{{ $sale->id }}">
+                                        <a class="dropdown-item" href="{{ route('harvest-sales.show', $sale) }}">Pembayaran &amp; Riwayat</a>
+                                        @if($sale->activeSlip)
+                                            <a class="dropdown-item" href="{{ route('worker-shares.show', $sale->activeSlip) }}">Detail slip</a>
+                                        @endif
+                                        @if(!$sale->activeSlip)
+                                            <span class="dropdown-item-text small text-muted">Slip individual tidak tersedia</span>
+                                        @endif
+                                        <a class="dropdown-item" href="{{ route('harvest-sales.invoice', $sale) }}" target="_blank" rel="noopener">Cetak Invoice</a>
+                                        @can('menu-access', ['harvest_sales', 'update'])
+                                            <button class="dropdown-item" type="button" data-sale-shipping="{{ route('harvest-sales.shipping', $sale) }}" data-shipped="{{ $sale->shipped_at ? '1' : '0' }}" data-invoice="{{ $sale->invoice_number }}">{{ $sale->shipped_at ? 'Batalkan Pengiriman' : 'Konfirmasi Pengiriman' }}</button>
+                                            <button class="dropdown-item" type="button" data-toggle="modal" data-target="#master-modal" data-url="{{ route('harvest-sales.edit', $sale) }}">Edit Penjualan</button>
+                                        @endcan
+                                        @if($sale->transporter_phone && auth()->user()->can('menu-access', ['whatsapp_sharing', 'read']))
+                                            <a class="dropdown-item" href="{{ route('whatsapp.transporter', $sale) }}">Cek WA sopir</a>
+                                        @endif
+                                        @can('menu-access', ['harvest_sales', 'delete'])
+                                            <div class="dropdown-divider"></div>
+                                            <button class="dropdown-item text-danger" type="button" data-master-delete="{{ route('harvest-sales.destroy', $sale) }}" data-name="{{ $sale->invoice_number }}">Hapus Penjualan</button>
+                                        @endcan
+                                    </div>
+                                </div>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center text-muted py-4">Tidak ada penjualan yang sesuai filter.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted py-4">Tidak ada penjualan yang sesuai filter.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @include('admin.pagination', ['paginator' => $sales])
     </section>
+    @include('admin.harvest-sales.dialog')
+    @include('admin.master.assets', ['usesDataTable' => false])
 @endsection
+@push('scripts')<script src="{{ asset('operating-expenses.js') }}"></script><script src="{{ asset('harvest-sales.js') }}"></script>@endpush

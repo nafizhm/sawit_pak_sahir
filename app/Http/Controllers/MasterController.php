@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\Buyer;
-use App\Models\Estate;
 use App\Models\FarmInput;
 use App\Models\FarmInputMovement;
 use App\Models\Plot;
@@ -27,7 +26,6 @@ use Illuminate\View\View;
 class MasterController extends Controller
 {
     public const LABELS = [
-        'lahan' => 'Lahan',
         'bidang' => 'Bidang',
         'pekerja' => 'Pekerja',
         'pengawas' => 'Pengawas',
@@ -37,7 +35,6 @@ class MasterController extends Controller
     ];
 
     private const MODELS = [
-        'lahan' => Estate::class,
         'bidang' => Plot::class,
         'pekerja' => Worker::class,
         'pengawas' => Supervisor::class,
@@ -47,28 +44,26 @@ class MasterController extends Controller
     ];
 
     private const FIELDS = [
-        'lahan' => ['name', 'active', 'notes'],
-        'bidang' => ['estate_id', 'name', 'area', 'plant_count', 'planting_year', 'active', 'notes'],
+        'bidang' => ['name', 'area', 'plant_count', 'planting_year', 'active', 'notes'],
         'pekerja' => ['name', 'phone', 'address', 'active', 'notes'],
         'pengawas' => ['name', 'phone', 'active', 'notes'],
         'penugasan' => ['plot_id', 'worker_id', 'supervisor_id', 'starts_on', 'ends_on', 'notes'],
-        'pembeli' => ['name', 'type', 'phone', 'address', 'active', 'notes'],
+        'pembeli' => ['name', 'phone', 'address', 'active', 'notes'],
         'pupuk' => ['name', 'type', 'unit', 'reference_price', 'active', 'notes'],
     ];
 
     private const RELATIONS = [
-        'lahan' => [],
-        'bidang' => ['estate'],
+        'bidang' => [],
         'pekerja' => [],
         'pengawas' => [],
-        'penugasan' => ['plot.estate', 'worker', 'supervisor'],
+        'penugasan' => ['plot', 'worker', 'supervisor'],
         'pembeli' => [],
         'pupuk' => [],
     ];
 
     public const FIELD_LABELS = [
         'code' => 'Kode', 'name' => 'Nama', 'location' => 'Lokasi',
-        'active' => 'Status', 'notes' => 'Catatan', 'estate_id' => 'Lahan',
+        'active' => 'Status', 'notes' => 'Catatan',
         'area' => 'Luas (ha)', 'plant_count' => 'Jumlah Pokok', 'planting_year' => 'Tahun Tanam',
         'phone' => 'Nomor WhatsApp', 'address' => 'Alamat',
         'plot_id' => 'Bidang', 'worker_id' => 'Pekerja',
@@ -143,7 +138,7 @@ class MasterController extends Controller
         Gate::authorize('menu-access', ['master_'.$master, 'read']);
         $item = $this->query($master)->findOrFail($record);
         $assignments = $master === 'pekerja'
-            ? $item->assignments()->with('plot.estate')->latest('starts_on')->paginate(10)
+            ? $item->assignments()->with('plot')->latest('starts_on')->paginate(10)
             : null;
 
         return view('admin.master.show', [
@@ -199,7 +194,6 @@ class MasterController extends Controller
             }
             $item = $this->query($master)->lockForUpdate()->findOrFail($record);
             $isReferenced = match ($master) {
-                'lahan' => $item->plots()->exists(),
                 'bidang' => $item->assignments()->exists() || $item->expenses()->exists() || FarmInputMovement::where('plot_id', $item->id)->exists() || WorkerDebt::where('plot_id', $item->id)->exists(),
                 'pekerja' => $item->assignments()->exists() || $item->account()->exists() || WorkerDebt::where('worker_id', $item->id)->exists() || FarmInputMovement::where('worker_id', $item->id)->exists(),
                 'pengawas' => $item->assignments()->exists() || $item->account()->exists() || $item->harvests()->exists() || $item->expenses()->exists() || WorkerDebt::where('supervisor_id', $item->id)->exists() || FarmInputMovement::where('supervisor_id', $item->id)->exists(),
@@ -227,21 +221,15 @@ class MasterController extends Controller
     private function form(Request $request, string $master, Model $item): View
     {
         $options = [];
-        if ($master === 'pembeli') {
-            $options['type'] = ['pks' => 'PKS', 'agent' => 'Agen'];
-        }
         if ($master === 'pupuk') {
             $options['type'] = ['fertilizer' => 'Pupuk', 'pesticide' => 'Pestisida'];
         }
-        if ($master === 'bidang') {
-            $options['estate_id'] = Estate::where('active', true)->orWhere('id', $item->estate_id)->orderBy('name')->pluck('name', 'id');
-        }
         if ($master === 'penugasan') {
-            $options['plot_id'] = Plot::with('estate')
+            $options['plot_id'] = Plot::query()
                 ->where(fn ($plots) => $plots
-                    ->where(fn ($active) => $active->where('active', true)->whereHas('estate', fn ($estates) => $estates->where('active', true)))
+                    ->where('active', true)
                     ->orWhere('id', $item->plot_id))
-                ->orderBy('name')->get()->mapWithKeys(fn (Plot $plot) => [$plot->id => $plot->estate->name.' / '.$plot->name]);
+                ->orderBy('name')->pluck('name', 'id');
             $options['worker_id'] = Worker::where('active', true)->orWhere('id', $item->worker_id)->orderBy('name')->pluck('name', 'id');
             $options['supervisor_id'] = Supervisor::where('active', true)->orWhere('id', $item->supervisor_id)->orderBy('name')->pluck('name', 'id');
         }
@@ -257,13 +245,10 @@ class MasterController extends Controller
         if ($master === 'penugasan' && $item->exists) {
             $request->merge($item->only(['plot_id', 'worker_id']));
         }
-        $labels = $master === 'lahan' ? array_replace(self::FIELD_LABELS, ['name' => 'Nama Lokasi']) : self::FIELD_LABELS;
+        $labels = self::FIELD_LABELS;
         $data = $request->validate($this->rules($request, $master, $item), [], $labels);
-        if ($master === 'lahan' && ! $item->exists) {
-            $data['location'] = $data['name'];
-        }
-        if (in_array($master, ['lahan', 'bidang'], true) && ! $item->exists && ! isset($data['code'])) {
-            $data['code'] = ($master === 'lahan' ? 'LH-' : 'BD-').Str::ulid();
+        if ($master === 'bidang' && ! $item->exists && ! isset($data['code'])) {
+            $data['code'] = 'BD-'.Str::ulid();
         }
 
         if ($master === 'penugasan') {
@@ -291,7 +276,6 @@ class MasterController extends Controller
             'name' => 'required|string|max:255',
             'active' => 'required|boolean',
             'notes' => 'nullable|string|max:2000',
-            'estate_id' => ['required', 'integer', Rule::exists('estates', 'id')->where(fn ($query) => $query->where('active', true)->orWhere('id', $item->estate_id))],
             'area' => 'required|numeric|gt:0|max:9999999999.99|decimal:0,2',
             'plant_count' => 'nullable|integer|min:0|max:10000000',
             'planting_year' => 'required|integer|min:1900|max:'.now()->year,
@@ -311,12 +295,8 @@ class MasterController extends Controller
         if ($master === 'pembeli') {
             $rules['phone'][0] = 'nullable';
         }
-        if ($master === 'lahan') {
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:40', Rule::unique('estates')->ignore($item->id)];
-        }
         if ($master === 'bidang') {
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:40', Rule::unique('plots')
-                ->where('estate_id', $request->integer('estate_id'))->ignore($item->id)];
+            $rules['code'] = ['sometimes', 'required', 'string', 'max:40', Rule::unique('plots')->ignore($item->id)];
         }
 
         return $rules;
@@ -325,11 +305,11 @@ class MasterController extends Controller
     private function saveAssignment(Assignment $item, array $data): void
     {
         DB::transaction(function () use ($item, $data) {
-            $plot = Plot::with('estate')->lockForUpdate()->findOrFail($data['plot_id']);
+            $plot = Plot::query()->lockForUpdate()->findOrFail($data['plot_id']);
             $worker = Worker::findOrFail($data['worker_id']);
 
-            if ((! $plot->active || ! $plot->estate->active) && (int) $item->plot_id !== $plot->id) {
-                throw ValidationException::withMessages(['plot_id' => 'Pilih bidang dari lahan aktif.']);
+            if (! $plot->active && (int) $item->plot_id !== $plot->id) {
+                throw ValidationException::withMessages(['plot_id' => 'Pilih bidang aktif.']);
             }
             if (! $worker->active && (int) $item->worker_id !== $worker->id) {
                 throw ValidationException::withMessages(['worker_id' => 'Pilih pekerja aktif.']);

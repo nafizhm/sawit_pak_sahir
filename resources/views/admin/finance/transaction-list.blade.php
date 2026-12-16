@@ -10,7 +10,7 @@
             <li class="finance-record">
                 <div class="finance-record-top"><strong>{{ $transaction->category->name }}</strong><span class="finance-amount {{ $transaction->category->type === 'income' ? 'text-primary' : 'text-danger' }}">{{ $transaction->category->type === 'income' ? '+' : '-' }} Rp {{ number_format($transaction->amount, 0, ',', '.') }}</span></div>
                 <p class="finance-description">{{ $transaction->description }}</p>
-                @if($transaction->plot)<p class="muted small mb-2">Bidang: {{ $transaction->plot->estate->name }} / {{ $transaction->plot->name }}</p>@endif
+                @if($transaction->plot)<p class="muted small mb-2">Bidang: {{ $transaction->plot->name }}</p>@endif
                 <div class="finance-record-bottom"><span class="muted small">{{ $transaction->category->typeLabel() }} &middot; {{ $transaction->transaction_date->format('d/m/Y') }}</span>
                     <div class="actions">
                         @if($transaction->attachment_path)<button class="btn btn-sm btn-outline-secondary" type="button" data-toggle="modal" data-target="#attachment-modal" data-url="{{ route('finance.transactions.attachment', $transaction) }}" data-mime="{{ $transaction->attachment_mime }}" title="Lihat lampiran" aria-label="Lihat lampiran"><i class="fas fa-paperclip" aria-hidden="true"></i></button>@endif

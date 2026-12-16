@@ -56,7 +56,6 @@
                         <h3 class="h6">Panen {{ $harvest->harvested_on->format('d/m/Y') }} — {{ $harvest->plot->name }}</h3>
                         <div class="row">
                             <div class="col-sm-6"><dl>
-                                <dt>Lahan / lokasi</dt><dd>{{ $harvest->plot->estate->name }} / {{ $harvest->plot->estate->location ?: 'Belum diisi' }}</dd>
                                 <dt>Bidang</dt><dd>{{ $harvest->plot->name }} ({{ $harvest->plot->code }}) · {{ number_format((float) $harvest->plot->area, 2, ',', '.') }} ha · Tahun tanam {{ $harvest->plot->planting_year ?: 'Belum diisi' }}</dd>
                                 <dt>Pengawas</dt><dd>{{ $harvest->supervisor?->name ?? 'Belum ditetapkan' }}</dd>
                                 <dt>Penugasan</dt><dd>{{ $harvest->assignment->starts_on->format('d/m/Y') }} — {{ $harvest->assignment->ends_on?->format('d/m/Y') ?? 'Masih berjalan' }}</dd>

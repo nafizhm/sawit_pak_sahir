@@ -61,7 +61,7 @@ class SalesRecapController extends Controller
         $filters = array_merge(['from' => null, 'to' => null, 'worker_id' => null, 'search' => ''], $filters);
         $query = HarvestSale::visibleTo($request->user())
             ->with([
-                'harvest.worker', 'harvest.plot.estate', 'activeSlip', 'shippingExpense', 'shippingLogs' => fn ($logs) => $logs->orderByDesc('id'),
+                'harvest.worker', 'harvest.plot', 'activeSlip', 'shippingExpense', 'shippingLogs' => fn ($logs) => $logs->orderByDesc('id'),
             ])
             ->withSum('payments', 'amount')
             ->when($filters['from'], fn (Builder $builder, string $date) => $builder->whereDate('sale_date', '>=', $date))

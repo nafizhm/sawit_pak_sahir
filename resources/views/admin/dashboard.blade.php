@@ -14,7 +14,6 @@
     @endcan
     <section class="stats" aria-label="Ringkasan perkebunan">
         @foreach ([
-            ['Lahan aktif', $estates, 'lahan', 'â–±'],
             ['Bidang aktif', $plots, 'bidang', 'â–¦'],
             ['Pekerja aktif', $workers, 'pekerja', 'â™™'],
             ['Bidang tanpa pekerja', $unassigned, 'penugasan', 'â‰¡'],

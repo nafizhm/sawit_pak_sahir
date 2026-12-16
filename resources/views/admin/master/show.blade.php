@@ -22,8 +22,7 @@
                     <dt>{{ $labels[$field] }}</dt>
                     <dd>{{ match ($field) {
                         'active' => $item->active ? 'Aktif' : 'Nonaktif',
-                        'estate_id' => $item->estate->name,
-                        'plot_id' => $item->plot->estate->name.' / '.$item->plot->name,
+                        'plot_id' => $item->plot->name,
                         'worker_id' => $item->worker->name,
                         'supervisor_id' => $item->supervisor?->name ?? 'Belum dipilih',
                         'starts_on', 'ends_on' => $item->{$field}?->format('d/m/Y') ?? '—',
@@ -59,7 +58,7 @@
                 @forelse ($assignments as $assignment)
                     <li>
                         <div>
-                            <a class="record-name" href="{{ route('master.show', ['penugasan', $assignment->id]) }}">{{ $assignment->plot->estate->name }} / {{ $assignment->plot->name }}</a>
+                            <a class="record-name" href="{{ route('master.show', ['penugasan', $assignment->id]) }}">{{ $assignment->plot->name }}</a>
                             <p class="muted">{{ $assignment->starts_on->format('d/m/Y') }} – {{ $assignment->ends_on?->format('d/m/Y') ?? 'tanpa tanggal selesai' }}</p>
                         </div>
                         <span class="status {{ $assignment->status() === 'Berjalan' ? 'live' : '' }}">{{ $assignment->status() }}</span>

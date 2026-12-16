@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Assignment;
-use App\Models\Estate;
 use App\Models\Plot;
 use App\Models\User;
 use App\Models\Worker;
@@ -26,7 +25,7 @@ class PlantationAdminTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'));
         $this->get(route('login'))->assertOk()->assertSee('name="username"', false)->assertDontSee('name="email"', false);
         $this->post(route('login.store'), ['username' => $owner->email, 'password' => '123'])->assertSessionHasErrors('username');
-        $this->post(route('login.store'), ['username' => 'admin', 'password' => '123'])->assertRedirect(route('plantation-analytics.index'));
+        $this->post(route('login.store'), ['username' => 'admin', 'password' => '123'])->assertRedirect(route('sales-recap.index'));
         $this->assertAuthenticatedAs($owner);
         $this->get(route('dashboard'))->assertOk()->assertSee('Bidang tanpa pekerja');
         $this->post(route('logout'))->assertRedirect(route('login'));
@@ -39,26 +38,23 @@ class PlantationAdminTest extends TestCase
 
         $this->post(route('login.store'), ['username' => $user->username, 'password' => '123'])->assertSessionHasErrors('username');
         $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
-        $this->post(route('master.store', 'lahan'), ['name' => 'Lahan Ilegal'])->assertForbidden();
+        $this->post(route('master.store', 'bidang'), ['name' => 'Bidang Ilegal'])->assertForbidden();
     }
 
-    public function test_owner_can_manage_estates_plots_workers_and_supervisors(): void
+    public function test_owner_can_manage_plots_workers_and_supervisors(): void
     {
         $this->signInAsOwner();
 
-        $this->post(route('master.store', 'lahan'), ['code' => 'LH-01', 'name' => 'Kebun Utara', 'location' => 'Samarinda', 'active' => 1])->assertRedirect();
-        $estate = Estate::whereCode('LH-01')->firstOrFail();
-        $this->post(route('master.store', 'lahan'), ['code' => 'LH-01', 'name' => 'Lahan Duplikat', 'location' => 'Samarinda', 'active' => 1])->assertSessionHasErrors('code');
-        $this->post(route('master.store', 'bidang'), ['estate_id' => $estate->id, 'code' => 'B-01', 'name' => 'Bidang Hulu', 'area' => '2.75', 'planting_year' => 2020, 'active' => 1])->assertRedirect();
+        $this->post(route('master.store', 'bidang'), ['code' => 'B-01', 'name' => 'Bidang Hulu', 'area' => '2.75', 'planting_year' => 2020, 'active' => 1])->assertRedirect();
         $plot = Plot::whereCode('B-01')->firstOrFail();
         $this->post(route('master.store', 'pekerja'), ['name' => 'Budi', 'phone' => '081234567890', 'active' => 1])->assertRedirect();
         $this->post(route('master.store', 'pengawas'), ['name' => 'Rudi', 'phone' => '081234567891', 'active' => 1])->assertRedirect();
 
         $this->get(route('master.index', ['master' => 'bidang', 'q' => 'Hulu']))->assertOk()->assertSee('Bidang Hulu');
         $this->get(route('master.index', ['master' => 'bidang', 'q' => 'Tidak cocok']))->assertOk()->assertDontSee('Bidang Hulu');
-        $this->get(route('master.show', ['bidang', $plot->id]))->assertOk()->assertSee('Kebun Utara')->assertSee('2,75');
+        $this->get(route('master.show', ['bidang', $plot->id]))->assertOk()->assertSee('2,75');
         $this->get(route('master.edit', ['bidang', $plot->id]))->assertOk()->assertSee('Bidang Hulu');
-        $this->patch(route('master.update', ['bidang', $plot->id]), ['estate_id' => $estate->id, 'code' => 'B-01', 'name' => 'Bidang Hulu', 'area' => '2.75', 'planting_year' => 2020, 'active' => 0])->assertRedirect();
+        $this->patch(route('master.update', ['bidang', $plot->id]), ['code' => 'B-01', 'name' => 'Bidang Hulu', 'area' => '2.75', 'planting_year' => 2020, 'active' => 0])->assertRedirect();
         $this->assertDatabaseHas('plots', ['id' => $plot->id, 'active' => false]);
         $this->assertDatabaseHas('workers', ['name' => 'Budi']);
         $this->assertDatabaseHas('supervisors', ['name' => 'Rudi']);
@@ -100,7 +96,7 @@ class PlantationAdminTest extends TestCase
             'starts_on' => today()->toDateString(),
         ])->assertSessionHasErrors('worker_id');
 
-        $plot->estate->update(['active' => false]);
+        $plot->update(['active' => false]);
         $this->post(route('master.store', 'penugasan'), [
             'plot_id' => $plot->id,
             'worker_id' => Worker::factory()->create()->id,

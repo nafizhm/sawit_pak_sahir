@@ -30,7 +30,7 @@ class FarmStockController extends Controller
 
         return view('admin.farm-stock', [
             'inputs' => FarmInput::withSum('movements', 'quantity')->orderBy('name')->get(),
-            'assignments' => $this->assignments($request->user())->with(['plot.estate', 'worker'])->orderByDesc('starts_on')->get(),
+            'assignments' => $this->assignments($request->user())->with(['plot', 'worker'])->orderByDesc('starts_on')->get(),
             'movements' => $query->orderByDesc('movement_on')->orderByDesc('id')->paginate(20)->withQueryString(),
             'inputId' => $filters['farm_input_id'] ?? null,
         ]);
@@ -68,9 +68,9 @@ class FarmStockController extends Controller
                 $candidate = $this->assignments($request->user())->find($data['assignment_id']);
                 if ($candidate) {
                     Plot::lockForUpdate()->findOrFail($candidate->plot_id);
-                    $assignment = $this->assignments($request->user())->onDate($data['movement_on'])->with(['worker', 'plot.estate'])->lockForUpdate()->find($candidate->id);
+                    $assignment = $this->assignments($request->user())->onDate($data['movement_on'])->with(['worker', 'plot'])->lockForUpdate()->find($candidate->id);
                 }
-                if (! $assignment || ! $assignment->worker->active || ! $assignment->plot->active || ! $assignment->plot->estate->active) {
+                if (! $assignment || ! $assignment->worker->active || ! $assignment->plot->active) {
                     throw ValidationException::withMessages(['assignment_id' => 'Pilih penugasan aktif yang berlaku pada tanggal pemakaian.']);
                 }
                 if (! $input->canRemove($quantity, $data['movement_on'])) {

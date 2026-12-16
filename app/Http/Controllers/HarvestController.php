@@ -103,7 +103,7 @@ class HarvestController extends Controller
 
     private function query(User $user): Builder
     {
-        $query = Harvest::with(['plot.estate', 'worker', 'supervisor']);
+        $query = Harvest::with(['plot', 'worker', 'supervisor']);
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where('supervisor_id', $user->supervisor_id ?? 0);
         }
@@ -116,7 +116,7 @@ class HarvestController extends Controller
 
     private function assignments(User $user): Builder
     {
-        $query = Assignment::with(['plot.estate', 'worker', 'supervisor'])->whereHas('supervisor', fn (Builder $query) => $query->where('active', true));
+        $query = Assignment::with(['plot', 'worker', 'supervisor'])->whereHas('supervisor', fn (Builder $query) => $query->where('active', true));
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where('supervisor_id', $user->supervisor_id ?? 0);
         }
@@ -128,8 +128,8 @@ class HarvestController extends Controller
     {
         return view('admin.harvests.modal', [
             'item' => $item,
-            'assignments' => $item->exists ? collect([$item->assignment()->with(['plot.estate', 'worker', 'supervisor'])->firstOrFail()]) : $this->assignments($request->user())
-                ->whereHas('plot', fn (Builder $query) => $query->where('active', true)->whereHas('estate', fn (Builder $query) => $query->where('active', true)))
+            'assignments' => $item->exists ? collect([$item->assignment()->with(['plot', 'worker', 'supervisor'])->firstOrFail()]) : $this->assignments($request->user())
+                ->whereHas('plot', fn (Builder $query) => $query->where('active', true))
                 ->whereHas('worker', fn (Builder $query) => $query->where('active', true))->latest('starts_on')->get(),
         ]);
     }
@@ -161,13 +161,13 @@ class HarvestController extends Controller
             DB::transaction(function () use ($request, $item, $data, $file, $newPath, &$oldPath): void {
                 $assignment = ($item->exists ? Assignment::query() : $this->assignments($request->user()))->findOrFail($data['assignment_id']);
                 $plot = Plot::lockForUpdate()->findOrFail($assignment->plot_id);
-                $assignment = Assignment::with(['worker', 'supervisor', 'plot.estate'])->lockForUpdate()->findOrFail($assignment->id);
+                $assignment = Assignment::with(['worker', 'supervisor', 'plot'])->lockForUpdate()->findOrFail($assignment->id);
                 if ($item->exists) {
                     $item = $this->query($request->user())->lockForUpdate()->findOrFail($item->id);
                 } else {
                     abort_if(! $request->user()->is_super_admin && $request->user()->user_type === 'pengawas' && $assignment->supervisor_id !== $request->user()->supervisor_id, 404);
-                    if (! $plot->active || ! $assignment->plot->estate->active || ! $assignment->worker->active || $assignment->supervisor?->active !== true) {
-                        throw ValidationException::withMessages(['assignment_id' => 'Pilih penugasan dengan lahan, bidang, pekerja, dan pengawas aktif.']);
+                    if (! $plot->active || ! $assignment->worker->active || $assignment->supervisor?->active !== true) {
+                        throw ValidationException::withMessages(['assignment_id' => 'Pilih penugasan dengan bidang, pekerja, dan pengawas aktif.']);
                     }
                     $item->plot_id = $assignment->plot_id;
                     $item->worker_id = $assignment->worker_id;

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Assignment;
-use App\Models\Estate;
 use App\Models\Plot;
 use App\Models\Supervisor;
 use App\Models\User;
@@ -18,12 +17,10 @@ class MasterCrudTest extends TestCase
     public function test_every_master_menu_uses_datatables_modal_forms_and_supports_ajax_crud(): void
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        $estate = Estate::factory()->create();
         $plot = Plot::factory()->create();
         $worker = Worker::factory()->create();
         $cases = [
-            'lahan' => [Estate::class, ['code' => 'LH-MODAL', 'name' => 'Lahan Modal', 'location' => 'Sukabumi', 'active' => 1]],
-            'bidang' => [Plot::class, ['estate_id' => $estate->id, 'code' => 'BD-MODAL', 'name' => 'Bidang Modal', 'area' => '2.75', 'planting_year' => 2020, 'active' => 1]],
+            'bidang' => [Plot::class, ['code' => 'BD-MODAL', 'name' => 'Bidang Modal', 'area' => '2.75', 'planting_year' => 2020, 'active' => 1]],
             'pekerja' => [Worker::class, ['name' => 'Pekerja Modal', 'phone' => '081234567890', 'active' => 1]],
             'pengawas' => [Supervisor::class, ['name' => 'Pengawas Modal', 'phone' => '081234567891', 'active' => 1]],
             'penugasan' => [Assignment::class, ['plot_id' => $plot->id, 'worker_id' => $worker->id, 'starts_on' => today()->toDateString()]],
@@ -42,13 +39,13 @@ class MasterCrudTest extends TestCase
         }
     }
 
-    public function test_referenced_estates_plots_workers_and_worker_accounts_cannot_be_deleted(): void
+    public function test_referenced_plots_workers_and_worker_accounts_cannot_be_deleted(): void
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
         $assignment = Assignment::factory()->create();
         $linkedWorker = Worker::factory()->create();
         User::factory()->create(['worker_id' => $linkedWorker->id]);
-        foreach (['lahan' => $assignment->plot->estate, 'bidang' => $assignment->plot, 'pekerja' => $assignment->worker] as $master => $record) {
+        foreach (['bidang' => $assignment->plot, 'pekerja' => $assignment->worker] as $master => $record) {
             $this->deleteJson(route('master.destroy', [$master, $record->id]))->assertUnprocessable()->assertJsonValidationErrors('record');
             $this->assertDatabaseHas($record->getTable(), ['id' => $record->id]);
         }
@@ -59,12 +56,12 @@ class MasterCrudTest extends TestCase
     public function test_read_only_users_cannot_open_write_modals_or_delete_any_master_record(): void
     {
         $assignment = Assignment::factory()->create();
-        $records = ['lahan' => $assignment->plot->estate, 'bidang' => $assignment->plot, 'pekerja' => $assignment->worker, 'pengawas' => Supervisor::factory()->create(), 'penugasan' => $assignment];
+        $records = ['bidang' => $assignment->plot, 'pekerja' => $assignment->worker, 'pengawas' => Supervisor::factory()->create(), 'penugasan' => $assignment];
         $permissions = [];
         foreach (array_keys($records) as $master) {
             $permissions['master_'.$master] = ['read' => true];
         }
-        $this->get(route('master.index', 'lahan'))->assertRedirect(route('login'));
+        $this->get(route('master.index', 'bidang'))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create(['user_type' => 'pengawas', 'permissions' => $permissions]));
         foreach ($records as $master => $record) {
             $this->get(route('master.index', $master))->assertOk()->assertDontSee('data-master-delete=', false)->assertDontSee('data-url=', false);
@@ -78,17 +75,17 @@ class MasterCrudTest extends TestCase
 
     public function test_delete_requires_its_own_permission_and_does_not_grant_update(): void
     {
-        $estate = Estate::factory()->create();
-        $this->actingAs(User::factory()->create(['user_type' => 'admin', 'permissions' => ['master_lahan' => ['read' => true, 'delete' => true]]]));
-        $this->patchJson(route('master.update', ['lahan', $estate->id]), [])->assertForbidden();
-        $this->deleteJson(route('master.destroy', ['lahan', $estate->id]))->assertOk();
-        $this->assertDatabaseMissing('estates', ['id' => $estate->id]);
+        $plot = Plot::factory()->create();
+        $this->actingAs(User::factory()->create(['user_type' => 'admin', 'permissions' => ['master_bidang' => ['read' => true, 'delete' => true]]]));
+        $this->patchJson(route('master.update', ['bidang', $plot->id]), [])->assertForbidden();
+        $this->deleteJson(route('master.destroy', ['bidang', $plot->id]))->assertOk();
+        $this->assertDatabaseMissing('plots', ['id' => $plot->id]);
     }
 
     public function test_modal_validation_preserves_assignment_rules_and_returns_json_errors(): void
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        $this->postJson(route('master.store', 'lahan'), [])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson(route('master.store', 'bidang'), [])->assertUnprocessable()->assertJsonValidationErrors('name');
         $assignment = Assignment::factory()->create();
         $otherWorker = Worker::factory()->create();
         $payload = ['plot_id' => $assignment->plot_id, 'worker_id' => $otherWorker->id, 'starts_on' => today()->toDateString()];
@@ -97,50 +94,16 @@ class MasterCrudTest extends TestCase
         $this->assertDatabaseHas('assignments', ['id' => $assignment->id, 'worker_id' => $assignment->worker_id, 'notes' => 'Tetap pekerja awal']);
     }
 
-    public function test_estate_uses_one_name_location_input_and_preserves_legacy_location_data(): void
-    {
-        $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        $this->get(route('master.create', 'lahan'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('Nama Lokasi')->assertDontSee('name="location"', false);
-        $payload = ['name' => 'Kebun Utara Samarinda', 'code' => 'LH-GABUNG', 'active' => 1];
-        $this->postJson(route('master.store', 'lahan'), $payload)->assertOk();
-        $estate = Estate::whereCode('LH-GABUNG')->firstOrFail();
-        $this->assertSame('Kebun Utara Samarinda', $estate->location);
-        $legacy = Estate::factory()->create(['name' => 'Nama Lama', 'location' => 'Lokasi Lama']);
-        $this->patchJson(route('master.update', ['lahan', $legacy->id]), ['name' => 'Nama Lokasi Baru', 'code' => $legacy->code, 'active' => 1])->assertOk();
-        $this->assertDatabaseHas('estates', ['id' => $legacy->id, 'name' => 'Nama Lokasi Baru', 'location' => 'Lokasi Lama']);
-        $this->get(route('master.edit', ['lahan', $legacy->id]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('Nama Lokasi Baru')->assertDontSee('name="location"', false);
-    }
-
     public function test_datatables_receive_all_records_and_escape_user_input(): void
     {
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        Estate::factory()->count(15)->create();
-        $estate = Estate::factory()->create(['name' => '<script>alert(1)</script>']);
-        $this->get(route('master.index', 'lahan'))->assertOk()->assertViewHas('records', fn ($records) => $records->count() === 16)
-            ->assertSee($estate->name)->assertDontSee($estate->name, false);
-        $this->get(route('master.edit', ['lahan', $estate->id]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee($estate->name)->assertDontSee($estate->name, false);
-        $this->deleteJson(route('master.destroy', ['lahan', 9999]))->assertNotFound();
+        Plot::factory()->count(15)->create();
+        $plot = Plot::factory()->create(['name' => '<script>alert(1)</script>']);
+        $this->get(route('master.index', 'bidang'))->assertOk()->assertViewHas('records', fn ($records) => $records->count() === 16)
+            ->assertSee($plot->name)->assertDontSee($plot->name, false);
+        $this->get(route('master.edit', ['bidang', $plot->id]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee($plot->name)->assertDontSee($plot->name, false);
+        $this->deleteJson(route('master.destroy', ['bidang', 9999]))->assertNotFound();
         $this->deleteJson('/admin/master/tidak-ada/1')->assertNotFound();
-    }
-
-    public function test_estates_and_plots_can_be_created_and_edited_without_codes(): void
-    {
-        $this->actingAs(User::factory()->create(['is_super_admin' => true]));
-        $this->postJson(route('master.store', 'lahan'), ['name' => 'Lokasi Tanpa Kode', 'active' => 1])->assertOk();
-        $estate = Estate::whereName('Lokasi Tanpa Kode')->firstOrFail();
-        $this->postJson(route('master.store', 'bidang'), ['name' => 'Bidang Tanpa Kode', 'estate_id' => $estate->id, 'area' => 2, 'planting_year' => 2020, 'active' => 1])->assertOk();
-        $plot = Plot::whereName('Bidang Tanpa Kode')->firstOrFail();
-        foreach (['lahan' => $estate, 'bidang' => $plot] as $master => $record) {
-            $this->assertNotEmpty($record->code);
-            $this->get(route('master.create', $master), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertDontSee('name="code"', false);
-            $this->get(route('master.index', $master))->assertOk()->assertDontSee($record->code)->assertDontSee('>Detail</a>', false);
-            $payload = ['name' => $record->name.' Baru', 'active' => 1];
-            if ($master === 'bidang') {
-                $payload += ['estate_id' => $estate->id, 'area' => 3, 'planting_year' => 2020];
-            }
-            $this->patchJson(route('master.update', [$master, $record->id]), $payload)->assertOk();
-            $this->assertDatabaseHas($record->getTable(), ['id' => $record->id, 'name' => $payload['name'], 'code' => $record->code]);
-        }
     }
 
     public function test_worker_and_supervisor_lists_no_longer_link_to_detail_pages(): void

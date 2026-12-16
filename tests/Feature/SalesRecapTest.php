@@ -40,6 +40,41 @@ class SalesRecapTest extends TestCase
         $this->assertSame(200000, $filtered->viewData('totals')['gross']);
     }
 
+    public function test_recap_provides_payment_shipping_invoice_and_edit_actions_for_all_sales(): void
+    {
+        $this->actingAs(User::factory()->create(['is_super_admin' => true]));
+        $sale = HarvestSale::factory()->create(['pickup_date' => today()->toDateString()]);
+        $slip = WorkerShareSlip::factory()->create(['harvest_sale_id' => $sale->id, 'active_sale_id' => $sale->id]);
+        $response = $this->get(route('sales-recap.index'))->assertOk();
+        $response->assertSee(route('harvest-sales.show', $sale))
+            ->assertSee(route('harvest-sales.invoice', $sale))
+            ->assertSee('data-sale-shipping="'.route('harvest-sales.shipping', $sale).'"', false)
+            ->assertSee('data-url="'.route('harvest-sales.edit', $sale).'"', false)
+            ->assertSee('data-master-delete="'.route('harvest-sales.destroy', $sale).'"', false)
+            ->assertSee(route('worker-shares.show', $slip))
+            ->assertSee('Konfirmasi Pengiriman')->assertSee('Dibayar Rp0')
+            ->assertSee('master.js')->assertSee('harvest-sales.js')->assertSee('id="master-modal"', false)
+            ->assertDontSee('Bayar &amp; Kirim', false);
+        $this->get(route('harvest-sales.show', $sale))->assertOk()->assertSee('Tambah Pembayaran')->assertSee(route('sales-recap.index'));
+        $this->patchJson(route('harvest-sales.shipping', $sale), ['is_shipped' => true])->assertOk();
+        $this->assertNotNull($sale->fresh()->shipped_at);
+        $this->get(route('sales-recap.index'))->assertOk()->assertSee('Batalkan Pengiriman')->assertSee('Pengeluaran dicatat');
+    }
+
+    public function test_recap_read_permission_does_not_expose_write_actions(): void
+    {
+        $sale = HarvestSale::factory()->create();
+        $reader = User::factory()->create(['user_type' => 'admin', 'permissions' => ['harvest_sales' => ['read' => true]]]);
+        $this->actingAs($reader)->get(route('sales-recap.index'))->assertOk()
+            ->assertSee(route('harvest-sales.show', $sale))->assertSee(route('harvest-sales.invoice', $sale))
+            ->assertDontSee('data-sale-shipping=', false)->assertDontSee('data-master-delete=', false)
+            ->assertDontSee('Edit Penjualan')->assertDontSee('Bayar &amp; Kirim', false)
+            ->assertDontSee(route('plantation-analytics.index'));
+        $this->patchJson(route('harvest-sales.shipping', $sale), ['is_shipped' => true])->assertForbidden();
+        $this->get(route('harvest-sales.edit', $sale))->assertForbidden();
+        $this->deleteJson(route('harvest-sales.destroy', $sale))->assertForbidden();
+    }
+
     public function test_recap_scopes_supervisors_and_requires_sales_read_permission(): void
     {
         $visible = HarvestSale::factory()->create();

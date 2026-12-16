@@ -129,7 +129,7 @@ class DashboardStatisticsTest extends TestCase
 
         $response->assertOk()->assertSeeInOrder(['<th>Tgl panen</th>', '<th>Nama / Bidang</th>'], false)
             ->assertSee('data-target="#share-detail-'.$sale->harvest->worker_id.'"', false)
-            ->assertSee($sale->harvest->plot->name)->assertSee($sale->harvest->plot->estate->location)
+            ->assertSee($sale->harvest->plot->name)
             ->assertSee('Ringkasan perhitungan')->assertSee($sale->invoice_number)->assertSee('Pembeli Detail')
             ->assertSee('TERMIN-DETAIL')->assertSee('Pupuk rincian bidang')
             ->assertSee($sale->notes)->assertDontSee($sale->notes, false);

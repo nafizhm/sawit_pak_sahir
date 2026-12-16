@@ -21,7 +21,7 @@ class FinancialTransactionController extends Controller
     {
         Gate::authorize('menu-access', ['finance_transactions', 'read']);
         $date = $this->selectedDate($request);
-        $transactions = FinancialTransaction::with(['category', 'plot.estate', 'salePayment'])->whereDate('transaction_date', $date)->latest('id')->get();
+        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment'])->whereDate('transaction_date', $date)->latest('id')->get();
         $income = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'income')->sum('amount');
         $expense = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'expense')->sum('amount');
 

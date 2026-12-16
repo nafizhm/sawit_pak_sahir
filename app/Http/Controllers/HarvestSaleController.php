@@ -9,6 +9,7 @@ use App\Models\HarvestSale;
 use App\Models\HarvestShippingLog;
 use App\Models\TransactionCategory;
 use App\Models\User;
+use App\WorkerShareAccounting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -171,12 +172,12 @@ class HarvestSaleController extends Controller
 
     private function query(User $user): Builder
     {
-        return HarvestSale::visibleTo($user)->with(['harvest.plot.estate', 'harvest.worker', 'harvest.supervisor'])->withSum('payments', 'amount');
+        return HarvestSale::visibleTo($user)->with(['harvest.plot', 'harvest.worker', 'harvest.supervisor'])->withSum('payments', 'amount');
     }
 
     private function harvests(User $user): Builder
     {
-        $query = Harvest::with(['plot.estate', 'worker', 'sales']);
+        $query = Harvest::with(['plot', 'worker', 'sales']);
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where('supervisor_id', $user->supervisor_id ?? 0);
         }
@@ -247,7 +248,10 @@ class HarvestSaleController extends Controller
             if (Carbon::parse($data['sale_date'])->lt($harvest->harvested_on) || Carbon::parse($data['pickup_date'])->lt($harvest->harvested_on)) {
                 throw ValidationException::withMessages(['sale_date' => 'Penjualan dan pengambilan tidak boleh sebelum tanggal panen.']);
             }
-            if (HarvestSale::hundredths((string) $data['quantity_kg']) > $harvest->availableHundredths($item->id)) {
+            $usesBuyerWeight = $item->calculation_version === WorkerShareAccounting::VERSION
+                && $harvest->harvested_on->toDateString() === $harvest->period_end->toDateString()
+                && $harvest->sales->count() === 1;
+            if (! $usesBuyerWeight && HarvestSale::hundredths((string) $data['quantity_kg']) > $harvest->availableHundredths($item->id)) {
                 throw ValidationException::withMessages(['quantity_kg' => 'Jumlah pengambilan melebihi sisa stok panen.']);
             }
             $total = HarvestSale::calculateTotal((string) $data['quantity_kg'], (int) $data['unit_price']);
@@ -263,6 +267,10 @@ class HarvestSaleController extends Controller
             }
             if (! $item->exists) {
                 $item->created_by = $request->user()->id;
+            }
+            if ($usesBuyerWeight) {
+                $harvest->weight_kg = $data['quantity_kg'];
+                $harvest->save();
             }
             $item->total_amount = $total;
             $item->fill($data)->save();

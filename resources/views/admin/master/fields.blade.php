@@ -14,7 +14,7 @@
                 $optional = in_array($field, ['notes', 'address', 'ends_on', 'supervisor_id', 'plant_count'], true) || ($master === 'pembeli' && $field === 'phone');
             @endphp
             <div class="form-field {{ $field === 'notes' ? 'full' : '' }}">
-                <label for="{{ $field }}">{{ $master === 'lahan' && $field === 'name' ? 'Nama Lokasi' : $labels[$field] }} @if($optional)<span class="muted label-note">(opsional)</span>@endif</label>
+                <label for="{{ $field }}">{{ $labels[$field] }} @if($optional)<span class="muted label-note">(opsional)</span>@endif</label>
                 @if ($master === 'penugasan' && $item->exists && in_array($field, ['plot_id', 'worker_id'], true))
                     <input id="{{ $field }}" value="{{ $options[$field][$current] }}" readonly>
                 @elseif (isset($options[$field]) || $field === 'active')

@@ -35,43 +35,24 @@
         else if (!options.some((option) => option.value === select.value)) { select.value = ''; }
         select.options[0].textContent = options.length ? 'Pilih blok' : 'Pilih pekerja dan tanggal dengan penugasan berlaku';
     };
-    const source = () => {
-        const existing = form.querySelector('#transaction-source').value === 'existing';
-        const newFields = form.querySelector('[data-new-harvest]');
-        const existingFields = form.querySelector('[data-existing-harvest]');
-        newFields.hidden = existing;
-        newFields.disabled = existing;
-        existingFields.hidden = !existing;
-        existingFields.disabled = !existing;
-        filterAssignments();
-    };
-    const referencePrice = (fillBuyer = false) => {
+    const fillBuyer = () => {
         const buyer = form.querySelector('#transaction-buyer').selectedOptions[0];
         if (!buyer?.value) { return; }
-        if (fillBuyer) {
-            form.querySelector('#transaction-buyer-name').value = buyer.dataset.name;
-            form.querySelector('#transaction-buyer-phone').value = buyer.dataset.phone;
-        }
-        if (form.querySelector('[data-use-reference]').checked) {
-            const date = form.querySelector('#transaction-sale-date').value;
-            const price = JSON.parse(buyer.dataset.prices).find((item) => item.date <= date);
-            form.querySelector('#transaction-price').value = price?.price ?? '';
-        }
+        form.querySelector('#transaction-buyer-name').value = buyer.dataset.name;
+        form.querySelector('#transaction-buyer-phone').value = buyer.dataset.phone;
     };
     form.addEventListener('input', (event) => {
-        if (event.target.id === 'transaction-price') { form.querySelector('[data-use-reference]').checked = false; }
         filterAssignments();
         invalidate();
         schedulePreview();
     });
     form.addEventListener('change', (event) => {
-        source();
-        if (event.target.id === 'transaction-buyer') { referencePrice(true); }
-        if (event.target.id === 'transaction-sale-date' || event.target.matches('[data-use-reference]')) { referencePrice(); }
+        filterAssignments();
+        if (event.target.id === 'transaction-buyer') { fillBuyer(); }
         invalidate();
         schedulePreview();
     });
-    form.addEventListener('reset', () => setTimeout(() => { source(); invalidate(); error.hidden = true; schedulePreview(); }, 0));
+    form.addEventListener('reset', () => setTimeout(() => { filterAssignments(); invalidate(); error.hidden = true; schedulePreview(); }, 0));
     const runPreview = async (interactive = true) => {
         clearTimeout(simulationTimer);
         if (!(interactive ? form.reportValidity() : form.checkValidity())) { return; }
@@ -113,6 +94,6 @@
         save.disabled = true;
         save.textContent = 'Memproses...';
     });
-    source();
+    filterAssignments();
     schedulePreview();
 })();

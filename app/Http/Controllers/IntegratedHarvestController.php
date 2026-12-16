@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -28,12 +27,11 @@ class IntegratedHarvestController extends Controller
     public function create(Request $request): View
     {
         Gate::authorize('menu-access', ['integrated_harvests', 'create']);
-        $assignments = $this->assignments($request->user())->with(['worker', 'plot.estate', 'supervisor'])->orderByDesc('starts_on')->get();
+        $assignments = $this->assignments($request->user())->with(['worker', 'plot', 'supervisor'])->orderByDesc('starts_on')->get();
 
         return view('admin.integrated-harvest', [
             'assignments' => $assignments,
-            'harvests' => $this->harvests($request->user())->with(['worker', 'plot.estate', 'sales'])->orderByDesc('harvested_on')->get()->filter(fn (Harvest $harvest) => $harvest->availableHundredths() > 0),
-            'buyers' => Buyer::with(['prices' => fn ($query) => $query->orderByDesc('effective_on')])->where('active', true)->orderBy('name')->get(),
+            'buyers' => Buyer::where('active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -64,50 +62,26 @@ class IntegratedHarvestController extends Controller
         }
         try {
             $slip = DB::transaction(function () use ($request, $data, $accounting, $path, $file) {
-                if (! empty($data['harvest_id'])) {
-                    $candidate = $this->harvests($request->user())->findOrFail($data['harvest_id']);
-                    Plot::lockForUpdate()->findOrFail($candidate->plot_id);
-                    Worker::lockForUpdate()->findOrFail($candidate->worker_id);
-                    $harvest = $this->harvests($request->user())->lockForUpdate()->findOrFail($candidate->id);
-                } else {
-                    $candidate = $this->assignments($request->user())->findOrFail($data['assignment_id']);
-                    Plot::lockForUpdate()->findOrFail($candidate->plot_id);
-                    $assignment = $this->assignments($request->user())->onDate($data['harvested_on'])->lockForUpdate()->find($candidate->id);
-                    if (! $assignment) {
-                        throw ValidationException::withMessages(['assignment_id' => 'Penugasan tidak berlaku pada tanggal panen.']);
-                    }
-                    Worker::lockForUpdate()->findOrFail($assignment->worker_id);
-                    $duplicate = HarvestSale::where('request_token', $data['request_token'])->first();
-                    if ($duplicate) {
-                        abort_unless($duplicate->created_by === $request->user()->id, 409);
-
-                        return $duplicate->slips()->orderByDesc('id')->firstOrFail();
-                    }
-                    $end = Carbon::parse($data['harvested_on'])->addDays(19)->toDateString();
-                    if (Harvest::where('plot_id', $assignment->plot_id)->whereDate('harvested_on', '<=', $end)->whereDate('period_end', '>=', $data['harvested_on'])->exists()) {
-                        throw ValidationException::withMessages(['harvested_on' => 'Sudah ada panen pada periode 20 hari ini. Pilih hasil panen yang tersedia.']);
-                    }
-                    $harvest = new Harvest;
-                    $harvest->fill(['assignment_id' => $assignment->id, 'harvested_on' => $data['harvested_on'], 'weight_kg' => $data['quantity_kg'], 'notes' => $data['notes'] ?? null]);
-                    $harvest->forceFill(['plot_id' => $assignment->plot_id, 'worker_id' => $assignment->worker_id, 'supervisor_id' => $assignment->supervisor_id, 'period_end' => $end, 'created_by' => $request->user()->id])->save();
+                $candidate = $this->assignments($request->user())->findOrFail($data['assignment_id']);
+                Plot::lockForUpdate()->findOrFail($candidate->plot_id);
+                $assignment = $this->assignments($request->user())->onDate($data['harvested_on'])->lockForUpdate()->find($candidate->id);
+                if (! $assignment) {
+                    throw ValidationException::withMessages(['assignment_id' => 'Penugasan tidak berlaku pada tanggal panen.']);
                 }
+                Worker::lockForUpdate()->findOrFail($assignment->worker_id);
                 $duplicate = HarvestSale::where('request_token', $data['request_token'])->first();
                 if ($duplicate) {
                     abort_unless($duplicate->created_by === $request->user()->id, 409);
 
                     return $duplicate->slips()->orderByDesc('id')->firstOrFail();
                 }
-                if ($data['sale_date'] < $harvest->harvested_on->toDateString() || $data['pickup_date'] < $harvest->harvested_on->toDateString()) {
-                    throw ValidationException::withMessages(['sale_date' => 'Tanggal jual dan pengambilan tidak boleh mendahului panen.']);
-                }
-                $harvest->setRelation('sales', $harvest->sales()->lockForUpdate()->get());
-                if (HarvestSale::hundredths((string) $data['quantity_kg']) > $harvest->availableHundredths()) {
-                    throw ValidationException::withMessages(['quantity_kg' => 'Jumlah jual melebihi sisa panen.']);
-                }
                 [$workerId, $price, $buyer] = $this->resolve($request->user(), $data);
-                if ($workerId !== $harvest->worker_id) {
-                    throw ValidationException::withMessages(['harvest_id' => 'Sumber panen berubah. Muat ulang formulir.']);
+                if ($workerId !== $assignment->worker_id) {
+                    throw ValidationException::withMessages(['assignment_id' => 'Penugasan berubah. Muat ulang formulir.']);
                 }
+                $harvest = new Harvest;
+                $harvest->fill(['assignment_id' => $assignment->id, 'harvested_on' => $data['harvested_on'], 'weight_kg' => $data['quantity_kg'], 'notes' => $data['notes'] ?? null]);
+                $harvest->forceFill(['plot_id' => $assignment->plot_id, 'worker_id' => $assignment->worker_id, 'supervisor_id' => $assignment->supervisor_id, 'period_end' => $data['harvested_on'], 'created_by' => $request->user()->id])->save();
                 $sale = new HarvestSale;
                 $sale->fill([
                     'harvest_id' => $harvest->id, 'buyer_id' => $buyer?->id,
@@ -147,13 +121,13 @@ class IntegratedHarvestController extends Controller
     private function validated(Request $request, bool $saving): array
     {
         $rules = [
-            'harvest_id' => 'nullable|integer|exists:harvests,id',
-            'assignment_id' => 'nullable|required_without:harvest_id|integer|exists:assignments,id',
-            'harvested_on' => 'nullable|required_without:harvest_id|date_format:Y-m-d|before_or_equal:today',
-            'sale_date' => 'required|date_format:Y-m-d|before_or_equal:today', 'pickup_date' => 'required|date_format:Y-m-d',
+            'harvest_id' => 'prohibited',
+            'assignment_id' => 'required|integer|exists:assignments,id',
+            'harvested_on' => 'required|date_format:Y-m-d|before_or_equal:today',
+            'sale_date' => 'required|date_format:Y-m-d|before_or_equal:today',
             'quantity_kg' => 'required|numeric|gt:0|max:9999999.99|decimal:0,2',
             'buyer_id' => 'nullable|integer|exists:buyers,id', 'buyer_name' => 'nullable|required_without:buyer_id|string|max:255', 'buyer_phone' => 'nullable|string|max:24',
-            'unit_price' => 'nullable|integer|min:1|max:999999999', 'shipping_rate' => 'required|integer|min:0|max:999999999',
+            'unit_price' => 'required|integer|min:1|max:999999999', 'shipping_rate' => 'required|integer|min:0|max:999999999',
             'transporter_name' => 'nullable|string|max:255', 'transporter_phone' => ['nullable', 'string', 'max:24', 'regex:/^\+?[0-9][0-9 ()-]{6,23}$/'],
             'notes' => 'nullable|string|max:2000',
         ];
@@ -161,7 +135,10 @@ class IntegratedHarvestController extends Controller
             $rules += ['request_token' => 'required|uuid', 'preview_token' => 'required|string|size:64', 'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120'];
         }
 
-        return $request->validate($rules);
+        $data = $request->validate($rules);
+        $data['pickup_date'] = $data['sale_date'];
+
+        return $data;
     }
 
     /** @param array<string, mixed> $data
@@ -169,30 +146,17 @@ class IntegratedHarvestController extends Controller
      */
     private function resolve(User $user, array $data): array
     {
-        if (! empty($data['harvest_id'])) {
-            $harvest = $this->harvests($user)->findOrFail($data['harvest_id']);
-            $workerId = $harvest->worker_id;
-            if ($data['sale_date'] < $harvest->harvested_on->toDateString() || $data['pickup_date'] < $harvest->harvested_on->toDateString()) {
-                throw ValidationException::withMessages(['sale_date' => 'Tanggal jual dan pengambilan tidak boleh mendahului panen.']);
-            }
-            if (HarvestSale::hundredths((string) $data['quantity_kg']) > $harvest->availableHundredths()) {
-                throw ValidationException::withMessages(['quantity_kg' => 'Jumlah jual melebihi sisa panen.']);
-            }
-        } else {
-            $assignment = $this->assignments($user)->onDate($data['harvested_on'])->find($data['assignment_id']);
-            if (! $assignment || $data['sale_date'] < $data['harvested_on'] || $data['pickup_date'] < $data['harvested_on']) {
-                throw ValidationException::withMessages(['assignment_id' => 'Pilih penugasan yang berlaku serta tanggal jual/pengambilan setelah atau pada tanggal panen.']);
-            }
-            $workerId = $assignment->worker_id;
+        $candidate = $this->assignments($user)->findOrFail($data['assignment_id']);
+        $assignment = $this->assignments($user)->onDate($data['harvested_on'])->find($candidate->id);
+        if (! $assignment || $data['sale_date'] < $data['harvested_on'] || $data['pickup_date'] < $data['harvested_on']) {
+            throw ValidationException::withMessages(['assignment_id' => 'Tanggal jual/pengambilan harus setelah atau pada tanggal panen.']);
         }
+        $workerId = $assignment->worker_id;
         $buyer = empty($data['buyer_id']) ? null : Buyer::findOrFail($data['buyer_id']);
         if ($buyer && ! $buyer->active) {
             throw ValidationException::withMessages(['buyer_id' => 'Pilih pembeli aktif.']);
         }
-        $price = $data['unit_price'] ?? $buyer?->priceOn($data['sale_date']);
-        if (! $price) {
-            throw ValidationException::withMessages(['unit_price' => 'Isi harga jual atau sediakan harga acuan pembeli pada tanggal jual.']);
-        }
+        $price = $data['unit_price'];
 
         return [$workerId, (int) $price, $buyer];
     }
@@ -201,12 +165,7 @@ class IntegratedHarvestController extends Controller
     {
         return Assignment::whereHas('worker', fn ($query) => $query->where('active', true))
             ->whereHas('supervisor', fn ($query) => $query->where('active', true))
-            ->whereHas('plot', fn ($query) => $query->where('active', true)->whereHas('estate', fn ($query) => $query->where('active', true)))
+            ->whereHas('plot', fn ($query) => $query->where('active', true))
             ->when(! $user->is_super_admin && $user->user_type === 'pengawas', fn ($query) => $query->where('supervisor_id', $user->supervisor_id ?? 0));
-    }
-
-    private function harvests(User $user): Builder
-    {
-        return Harvest::query()->when(! $user->is_super_admin && $user->user_type === 'pengawas', fn ($query) => $query->where('supervisor_id', $user->supervisor_id ?? 0));
     }
 }

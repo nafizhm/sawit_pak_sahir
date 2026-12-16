@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FinancialTransaction;
 use App\Models\TransactionCategory;
+use App\Support\AttachmentStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -91,10 +92,12 @@ class FinancialTransactionController extends Controller
     public function attachment(FinancialTransaction $transaction): StreamedResponse
     {
         Gate::authorize('menu-access', ['finance_transactions', 'read']);
-        abort_unless($transaction->attachment_path && Storage::disk('attachments')->exists($transaction->attachment_path), 404);
-        $mimeType = Storage::disk('attachments')->mimeType($transaction->attachment_path) ?: $transaction->attachment_mime;
+        abort_unless($transaction->attachment_path, 404);
+        $disk = AttachmentStorage::readableDisk($transaction->attachment_path);
+        abort_unless($disk->exists($transaction->attachment_path), 404);
+        $mimeType = $disk->mimeType($transaction->attachment_path) ?: $transaction->attachment_mime;
 
-        return Storage::disk('attachments')->response($transaction->attachment_path, basename($transaction->attachment_path), [
+        return $disk->response($transaction->attachment_path, basename($transaction->attachment_path), [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',

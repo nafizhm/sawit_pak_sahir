@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Worker;
 use App\Models\WorkerSharePayment;
 use App\Models\WorkerShareSlip;
+use App\Support\AttachmentStorage;
 use App\WorkerShareAccounting;
 use App\WorkerShareExporter;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,7 +18,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -73,10 +73,12 @@ class WorkerShareSlipController extends Controller
     {
         Gate::authorize('menu-access', ['worker_shares', 'read']);
         $sale = $this->query($request->user())->findOrFail($slip)->sale;
-        abort_unless($sale->attachment_path && Storage::disk('attachments')->exists($sale->attachment_path), 404);
-        $mimeType = Storage::disk('attachments')->mimeType($sale->attachment_path) ?: $sale->attachment_mime;
+        abort_unless($sale->attachment_path, 404);
+        $disk = AttachmentStorage::readableDisk($sale->attachment_path);
+        abort_unless($disk->exists($sale->attachment_path), 404);
+        $mimeType = $disk->mimeType($sale->attachment_path) ?: $sale->attachment_mime;
 
-        return Storage::disk('attachments')->response($sale->attachment_path, basename($sale->attachment_path), [
+        return $disk->response($sale->attachment_path, basename($sale->attachment_path), [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',

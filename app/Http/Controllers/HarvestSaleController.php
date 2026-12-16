@@ -9,6 +9,7 @@ use App\Models\HarvestSale;
 use App\Models\HarvestShippingLog;
 use App\Models\TransactionCategory;
 use App\Models\User;
+use App\Support\AttachmentStorage;
 use App\WorkerShareAccounting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -102,10 +102,12 @@ class HarvestSaleController extends Controller
     {
         Gate::authorize('menu-access', ['harvest_sales', 'read']);
         $item = $this->query($request->user())->findOrFail($sale);
-        abort_unless($item->attachment_path && Storage::disk('attachments')->exists($item->attachment_path), 404);
-        $mimeType = Storage::disk('attachments')->mimeType($item->attachment_path) ?: $item->attachment_mime;
+        abort_unless($item->attachment_path, 404);
+        $disk = AttachmentStorage::readableDisk($item->attachment_path);
+        abort_unless($disk->exists($item->attachment_path), 404);
+        $mimeType = $disk->mimeType($item->attachment_path) ?: $item->attachment_mime;
 
-        return Storage::disk('attachments')->response($item->attachment_path, basename($item->attachment_path), [
+        return $disk->response($item->attachment_path, basename($item->attachment_path), [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',

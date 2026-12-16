@@ -60,8 +60,8 @@ $('#harvest-attachment-modal').on('show.bs.modal', async function (event) {
     const button = event.relatedTarget;
     try {
         const response = await fetch(button.dataset.url, { signal: harvestAttachmentRequest.signal });
-        if (!response.ok || response.redirected) {
-            throw new Error('Lampiran tidak dapat dibuka. Periksa izin akun atau muat ulang halaman.');
+        if (!response.ok) {
+            throw new Error(`Lampiran gagal dimuat (HTTP ${response.status}). Periksa izin akun atau muat ulang halaman.`);
         }
         const file = await response.blob();
         const mimeType = file.type && file.type !== 'application/octet-stream' ? file.type : button.dataset.mime;

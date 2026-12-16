@@ -103,4 +103,4 @@
     @include('admin.harvest-sales.dialog')
     @include('admin.master.assets', ['usesDataTable' => false])
 @endsection
-@push('scripts')<script src="{{ asset('operating-expenses.js') }}"></script><script src="{{ asset('harvest-sales.js') }}"></script>@endpush
+@push('scripts')<script src="{{ asset('operating-expenses.js') }}?v={{ filemtime(public_path('operating-expenses.js')) }}"></script><script src="{{ asset('harvest-sales.js') }}?v={{ filemtime(public_path('harvest-sales.js')) }}"></script>@endpush

@@ -56,7 +56,7 @@ class IntegratedHarvestController extends Controller
             return $this->savedResponse($duplicate->slips()->orderByDesc('id')->firstOrFail(), $request->user());
         }
         $file = $request->file('attachment');
-        $path = $file?->store('sale-attachments', 'local');
+        $path = $file?->store('sale-attachments', 'attachments');
         if ($file && ! $path) {
             throw ValidationException::withMessages(['attachment' => 'Nota penjualan gagal disimpan.']);
         }
@@ -97,12 +97,12 @@ class IntegratedHarvestController extends Controller
             }, 3);
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk('local')->delete($path);
+                Storage::disk('attachments')->delete($path);
             }
             throw $exception;
         }
         if ($path && $slip->sale->attachment_path !== $path) {
-            Storage::disk('local')->delete($path);
+            Storage::disk('attachments')->delete($path);
         }
 
         return $this->savedResponse($slip, $request->user());

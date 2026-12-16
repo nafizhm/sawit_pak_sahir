@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WorkerShareSlipController extends Controller
@@ -70,14 +69,18 @@ class WorkerShareSlipController extends Controller
         return $format === 'xlsx' ? $exporter->excel($slips) : $exporter->reportPdf($slips, $filters);
     }
 
-    public function attachment(Request $request, int $slip): BinaryFileResponse
+    public function attachment(Request $request, int $slip): StreamedResponse
     {
         Gate::authorize('menu-access', ['worker_shares', 'read']);
         $sale = $this->query($request->user())->findOrFail($slip)->sale;
-        abort_unless($sale->attachment_path && Storage::disk('local')->exists($sale->attachment_path), 404);
-        $mimeType = Storage::disk('local')->mimeType($sale->attachment_path) ?: $sale->attachment_mime;
+        abort_unless($sale->attachment_path && Storage::disk('attachments')->exists($sale->attachment_path), 404);
+        $mimeType = Storage::disk('attachments')->mimeType($sale->attachment_path) ?: $sale->attachment_mime;
 
-        return response()->file(Storage::disk('local')->path($sale->attachment_path), ['Content-Type' => $mimeType, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return Storage::disk('attachments')->response($sale->attachment_path, basename($sale->attachment_path), [
+            'Content-Type' => $mimeType,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ], 'inline');
     }
 
     public function preview(Request $request, int $sale, WorkerShareAccounting $accounting): JsonResponse

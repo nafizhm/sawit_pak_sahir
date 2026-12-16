@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class HarvestController extends Controller
@@ -84,22 +84,22 @@ class HarvestController extends Controller
             return $path;
         });
         if ($path) {
-            Storage::disk('local')->delete($path);
+            Storage::disk('attachments')->delete($path);
         }
 
         return response()->json(['message' => 'Data panen berhasil dihapus.']);
     }
 
-    public function attachment(Request $request, int $harvest): BinaryFileResponse
+    public function attachment(Request $request, int $harvest): StreamedResponse
     {
         Gate::authorize('menu-access', ['harvests', 'read']);
         $item = $this->query($request->user())->findOrFail($harvest);
-        abort_unless($item->attachment_path && Storage::disk('local')->exists($item->attachment_path), 404);
-        $mimeType = Storage::disk('local')->mimeType($item->attachment_path) ?: $item->attachment_mime;
+        abort_unless($item->attachment_path && Storage::disk('attachments')->exists($item->attachment_path), 404);
+        $mimeType = Storage::disk('attachments')->mimeType($item->attachment_path) ?: $item->attachment_mime;
 
-        return response()->file(Storage::disk('local')->path($item->attachment_path), [
+        return Storage::disk('attachments')->response($item->attachment_path, basename($item->attachment_path), [
             'Content-Type' => $mimeType, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
-        ]);
+        ], 'inline');
     }
 
     private function query(User $user): Builder
@@ -153,7 +153,7 @@ class HarvestController extends Controller
         $newPath = null;
         $oldPath = null;
         if ($file) {
-            $newPath = $file->store('harvest-attachments', 'local');
+            $newPath = $file->store('harvest-attachments', 'attachments');
             if (! $newPath) {
                 throw ValidationException::withMessages(['attachment' => 'Lampiran gagal disimpan. Silakan coba lagi.']);
             }
@@ -204,12 +204,12 @@ class HarvestController extends Controller
             });
         } catch (Throwable $exception) {
             if ($newPath) {
-                Storage::disk('local')->delete($newPath);
+                Storage::disk('attachments')->delete($newPath);
             }
             throw $exception;
         }
         if ($oldPath) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk('attachments')->delete($oldPath);
         }
 
         return response()->json(['message' => 'Data panen berhasil disimpan.']);

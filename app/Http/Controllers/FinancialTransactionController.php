@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class FinancialTransactionController extends Controller
@@ -82,23 +82,23 @@ class FinancialTransactionController extends Controller
             return $path;
         });
         if ($path) {
-            Storage::disk('local')->delete($path);
+            Storage::disk('attachments')->delete($path);
         }
 
         return response()->json(['message' => 'Transaksi berhasil dihapus.']);
     }
 
-    public function attachment(FinancialTransaction $transaction): BinaryFileResponse
+    public function attachment(FinancialTransaction $transaction): StreamedResponse
     {
         Gate::authorize('menu-access', ['finance_transactions', 'read']);
-        abort_unless($transaction->attachment_path && Storage::disk('local')->exists($transaction->attachment_path), 404);
-        $mimeType = Storage::disk('local')->mimeType($transaction->attachment_path) ?: $transaction->attachment_mime;
+        abort_unless($transaction->attachment_path && Storage::disk('attachments')->exists($transaction->attachment_path), 404);
+        $mimeType = Storage::disk('attachments')->mimeType($transaction->attachment_path) ?: $transaction->attachment_mime;
 
-        return response()->file(Storage::disk('local')->path($transaction->attachment_path), [
+        return Storage::disk('attachments')->response($transaction->attachment_path, basename($transaction->attachment_path), [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
-        ]);
+        ], 'inline');
     }
 
     private function selectedDate(Request $request): string
@@ -141,7 +141,7 @@ class FinancialTransactionController extends Controller
         $oldPath = null;
         $file = $request->file('attachment');
         if ($file) {
-            $newPath = $file->store('transaction-attachments', 'local');
+            $newPath = $file->store('transaction-attachments', 'attachments');
             if (! $newPath) {
                 throw ValidationException::withMessages(['attachment' => 'Lampiran gagal disimpan. Silakan coba lagi.']);
             }
@@ -178,12 +178,12 @@ class FinancialTransactionController extends Controller
             });
         } catch (Throwable $exception) {
             if ($newPath) {
-                Storage::disk('local')->delete($newPath);
+                Storage::disk('attachments')->delete($newPath);
             }
             throw $exception;
         }
         if ($oldPath) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk('attachments')->delete($oldPath);
         }
 
         return response()->json(['message' => 'Transaksi berhasil disimpan.']);

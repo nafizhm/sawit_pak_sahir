@@ -95,9 +95,10 @@ class HarvestController extends Controller
         Gate::authorize('menu-access', ['harvests', 'read']);
         $item = $this->query($request->user())->findOrFail($harvest);
         abort_unless($item->attachment_path && Storage::disk('local')->exists($item->attachment_path), 404);
+        $mimeType = Storage::disk('local')->mimeType($item->attachment_path) ?: $item->attachment_mime;
 
         return response()->file(Storage::disk('local')->path($item->attachment_path), [
-            'Content-Type' => $item->attachment_mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
+            'Content-Type' => $mimeType, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
         ]);
     }
 

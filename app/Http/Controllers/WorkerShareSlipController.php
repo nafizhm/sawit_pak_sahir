@@ -75,8 +75,9 @@ class WorkerShareSlipController extends Controller
         Gate::authorize('menu-access', ['worker_shares', 'read']);
         $sale = $this->query($request->user())->findOrFail($slip)->sale;
         abort_unless($sale->attachment_path && Storage::disk('local')->exists($sale->attachment_path), 404);
+        $mimeType = Storage::disk('local')->mimeType($sale->attachment_path) ?: $sale->attachment_mime;
 
-        return response()->file(Storage::disk('local')->path($sale->attachment_path), ['Content-Type' => $sale->attachment_mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return response()->file(Storage::disk('local')->path($sale->attachment_path), ['Content-Type' => $mimeType, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
     public function preview(Request $request, int $sale, WorkerShareAccounting $accounting): JsonResponse

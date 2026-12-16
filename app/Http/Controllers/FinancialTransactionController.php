@@ -92,9 +92,10 @@ class FinancialTransactionController extends Controller
     {
         Gate::authorize('menu-access', ['finance_transactions', 'read']);
         abort_unless($transaction->attachment_path && Storage::disk('local')->exists($transaction->attachment_path), 404);
+        $mimeType = Storage::disk('local')->mimeType($transaction->attachment_path) ?: $transaction->attachment_mime;
 
         return response()->file(Storage::disk('local')->path($transaction->attachment_path), [
-            'Content-Type' => $transaction->attachment_mime,
+            'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

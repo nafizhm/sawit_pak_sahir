@@ -183,8 +183,12 @@ $('#attachment-modal').on('show.bs.modal', async function (event) {
             throw new Error('Lampiran tidak dapat dibuka. Periksa izin akun atau muat ulang halaman.');
         }
         const file = await response.blob();
+        const mimeType = file.type && file.type !== 'application/octet-stream' ? file.type : button.dataset.mime;
+        if (mimeType !== 'application/pdf' && !mimeType?.startsWith('image/')) {
+            throw new Error('Format lampiran tidak dikenali. Unggah ulang file sebagai JPG, PNG, WebP, atau PDF.');
+        }
         attachmentUrl = URL.createObjectURL(file);
-        const viewer = document.createElement(button.dataset.mime === 'application/pdf' ? 'iframe' : 'img');
+        const viewer = document.createElement(mimeType === 'application/pdf' ? 'iframe' : 'img');
         viewer.src = attachmentUrl;
         viewer.className = 'finance-attachment-preview';
         if (viewer.tagName === 'IFRAME') {

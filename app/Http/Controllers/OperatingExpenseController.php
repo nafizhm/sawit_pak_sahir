@@ -98,8 +98,9 @@ class OperatingExpenseController extends Controller
         Gate::authorize('menu-access', ['operating_expenses', 'read']);
         $item = $this->query($request->user())->findOrFail($expense);
         abort_unless($item->attachment_path && Storage::disk('local')->exists($item->attachment_path), 404);
+        $mimeType = Storage::disk('local')->mimeType($item->attachment_path) ?: $item->attachment_mime;
 
-        return response()->file(Storage::disk('local')->path($item->attachment_path), ['Content-Type' => $item->attachment_mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return response()->file(Storage::disk('local')->path($item->attachment_path), ['Content-Type' => $mimeType, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 
     private function query(User $user): Builder

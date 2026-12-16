@@ -33,7 +33,7 @@ class WorkflowNavigationTest extends TestCase
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
         $response = $this->get(route('harvest-sales.shipping-log'))->assertOk();
         $response->assertDontSee('class="nav-header"', false)->assertDontSee('<p>Panen Tersedia</p>', false);
-        $response->assertSeeInOrder(['Rekap Semua Penjualan', 'Laporan Bagi Hasil', 'Kasbon / Cicilan Pekerja', 'Master Data', 'Pengaturan']);
+        $response->assertSeeInOrder(['Rekap Semua Penjualan', 'Dasbor Analisa Kebun', 'Laporan Bagi Hasil', 'Kasbon / Cicilan Pekerja', 'Buku Kas Umum', 'Pengingat', 'Master Data', 'Pengaturan']);
         $response->assertDontSee('RINGKASAN')->assertDontSee('user-panel', false)->assertSee('aria-label="Menu profil"', false);
         $response->assertDontSee('Rekap Skema Lama')->assertDontSee('ARSIP')->assertDontSee('<p>Dashboard</p>', false);
         $response->assertSee('class="nav-link active" href="'.route('harvest-sales.shipping-log').'"', false);
@@ -48,8 +48,8 @@ class WorkflowNavigationTest extends TestCase
             ->assertRedirect(route('sales-recap.index'));
         $this->get(route('home'))->assertRedirect(route('sales-recap.index'));
         $this->get(route('sales-recap.index'))->assertOk()->assertSee(route('plantation-analytics.index'))
-            ->assertSeeInOrder(['Rekap Semua Penjualan', 'Pengingat', 'Laporan Bagi Hasil'])
-            ->assertDontSee('<p>Dasbor Analisa Kebun</p>', false);
+            ->assertSeeInOrder(['Rekap Semua Penjualan', 'Dasbor Analisa Kebun', 'Laporan Bagi Hasil', 'Pengingat', 'Master Data'])
+            ->assertSee('<p>Dasbor Analisa Kebun</p>', false);
     }
 
     public function test_owner_period_result_deducts_cycle_cost_once_and_can_be_negative(): void

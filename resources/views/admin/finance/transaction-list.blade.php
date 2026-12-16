@@ -1,4 +1,4 @@
-<section class="finance-summary" aria-label="Ringkasan tanggal {{ $date }}">
+<section class="finance-summary" aria-label="Ringkasan bulan {{ $month }}">
     <div class="finance-total"><span>Pemasukan</span><strong class="text-primary">Rp {{ number_format($income, 0, ',', '.') }}</strong></div>
     <div class="finance-total"><span>Pengeluaran</span><strong class="text-danger">Rp {{ number_format($expense, 0, ',', '.') }}</strong></div>
     <div class="finance-total"><span>Saldo</span><strong class="{{ $balance < 0 ? 'text-danger' : 'text-primary' }}">Rp {{ number_format($balance, 0, ',', '.') }}</strong></div>
@@ -23,6 +23,6 @@
                     </div>
                 </div>
             </li>
-        @empty<li class="empty py-4 text-center">Belum ada transaksi pada tanggal ini.</li>@endforelse
+        @empty<li class="empty py-4 text-center">Belum ada transaksi pada bulan ini.</li>@endforelse
     </ul>
 </section>

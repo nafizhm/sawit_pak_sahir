@@ -6,6 +6,7 @@ use App\Models\FinancialTransaction;
 use App\Models\TransactionCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -20,13 +21,16 @@ class FinancialTransactionController extends Controller
     public function index(Request $request): View
     {
         Gate::authorize('menu-access', ['finance_transactions', 'read']);
-        $date = $this->selectedDate($request);
-        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment'])->whereDate('transaction_date', $date)->latest('id')->get();
+        $month = $this->selectedMonth($request);
+        $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment'])
+            ->whereBetween('transaction_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
+            ->latest('transaction_date')->latest('id')->get();
         $income = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'income')->sum('amount');
         $expense = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'expense')->sum('amount');
 
         return view($request->ajax() ? 'admin.finance.transaction-list' : 'admin.finance.transactions', [
-            'date' => $date, 'transactions' => $transactions,
+            'month' => $month, 'transactions' => $transactions,
             'income' => $income, 'expense' => $expense, 'balance' => $income - $expense,
         ]);
     }
@@ -35,7 +39,9 @@ class FinancialTransactionController extends Controller
     {
         Gate::authorize('menu-access', ['finance_transactions', 'create']);
 
-        return $this->form(new FinancialTransaction(['transaction_date' => $this->selectedDate($request)]));
+        $date = $request->validate(['date' => 'sometimes|required|date_format:Y-m-d'])['date'] ?? today()->toDateString();
+
+        return $this->form(new FinancialTransaction(['transaction_date' => $date]));
     }
 
     public function store(Request $request): JsonResponse
@@ -97,6 +103,11 @@ class FinancialTransactionController extends Controller
     private function selectedDate(Request $request): string
     {
         return $request->validate(['date' => 'sometimes|required|date_format:Y-m-d'])['date'] ?? today()->toDateString();
+    }
+
+    private function selectedMonth(Request $request): string
+    {
+        return $request->validate(['month' => 'sometimes|required|date_format:Y-m'])['month'] ?? today()->format('Y-m');
     }
 
     private function form(FinancialTransaction $transaction): View

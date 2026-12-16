@@ -3,8 +3,8 @@
         @can('menu-access', ['harvest_sales', 'read'])
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('sales-recap.*', 'harvest-sales.index', 'harvest-sales.show', 'harvest-sales.edit', 'sale-payments.*') ? 'active' : '' }}" href="{{ route('sales-recap.index') }}" @if(request()->routeIs('sales-recap.*', 'harvest-sales.index', 'harvest-sales.show', 'harvest-sales.edit', 'sale-payments.*')) aria-current="page" @endif><i class="nav-icon fas fa-list-alt" aria-hidden="true"></i><p>Rekap Semua Penjualan</p></a></li>
         @endcan
-        @can('menu-access', ['plantation_reminders', 'read'])
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('plantation-reminders.*') ? 'active' : '' }}" href="{{ route('plantation-reminders.index') }}" @if(request()->routeIs('plantation-reminders.*')) aria-current="page" @endif><i class="nav-icon fas fa-bell" aria-hidden="true"></i><p>Pengingat @if(($reminderCount ?? 0) > 0)<span class="badge badge-warning right">{{ $reminderCount }}</span>@endif</p></a></li>
+        @can('menu-access', ['plantation_analytics', 'read'])
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('plantation-analytics.*') ? 'active' : '' }}" href="{{ route('plantation-analytics.index') }}" @if(request()->routeIs('plantation-analytics.*')) aria-current="page" @endif><i class="nav-icon fas fa-chart-line" aria-hidden="true"></i><p>Dasbor Analisa Kebun</p></a></li>
         @endcan
         @can('menu-access', ['worker_shares', 'read'])
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('worker-shares.*') ? 'active' : '' }}" href="{{ route('worker-shares.index') }}" @if(request()->routeIs('worker-shares.*')) aria-current="page" @endif><i class="nav-icon fas fa-file-invoice" aria-hidden="true"></i><p>Laporan Bagi Hasil</p></a></li>
@@ -20,6 +20,9 @@
         @endcan
         @can('menu-access', ['finance_transactions', 'read'])
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('finance.transactions.*') ? 'active' : '' }}" href="{{ route('finance.transactions.index') }}" @if(request()->routeIs('finance.transactions.*')) aria-current="page" @endif><i class="nav-icon fas fa-wallet" aria-hidden="true"></i><p>Buku Kas Umum</p></a></li>
+        @endcan
+        @can('menu-access', ['plantation_reminders', 'read'])
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('plantation-reminders.*') ? 'active' : '' }}" href="{{ route('plantation-reminders.index') }}" @if(request()->routeIs('plantation-reminders.*')) aria-current="page" @endif><i class="nav-icon fas fa-bell" aria-hidden="true"></i><p>Pengingat @if(($reminderCount ?? 0) > 0)<span class="badge badge-warning right">{{ $reminderCount }}</span>@endif</p></a></li>
         @endcan
         @php($masterMenus = collect(\App\Http\Controllers\MasterController::LABELS)->filter(fn ($label, $menu) => auth()->user()->can('menu-access', ['master_'.$menu, 'read'])))
         @if($masterMenus->isNotEmpty() || auth()->user()->can('menu-access', ['finance_categories', 'read']))

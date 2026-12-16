@@ -64,7 +64,10 @@
                                     <div class="dropdown-menu dropdown-menu-right" aria-labelledby="sale-actions-{{ $sale->id }}">
                                         <a class="dropdown-item" href="{{ route('harvest-sales.show', $sale) }}">Pembayaran &amp; Riwayat</a>
                                         @if($sale->activeSlip)
-                                            <a class="dropdown-item" href="{{ route('worker-shares.show', $sale->activeSlip) }}">Detail slip</a>
+                                            @can('menu-access', ['worker_shares', 'read'])
+                                                <a class="dropdown-item" href="{{ route('worker-shares.show', $sale->activeSlip) }}"><i class="fas fa-eye mr-2" aria-hidden="true"></i>Detail slip · Lihat laporan bagi hasil</a>
+                                                <a class="dropdown-item" href="{{ route('worker-shares.pdf', $sale->activeSlip) }}"><i class="fas fa-file-pdf mr-2" aria-hidden="true"></i>Unduh PDF bagi hasil</a>
+                                            @endcan
                                         @endif
                                         @if(!$sale->activeSlip)
                                             <span class="dropdown-item-text small text-muted">Slip individual tidak tersedia</span>

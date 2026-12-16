@@ -42,7 +42,7 @@
         </aside>
         <div class="content-wrapper">
             <main class="main-content" id="main">
-                @if (session('success'))
+                @if (session('success') && !View::hasSection('hide-global-success'))
                     <div class="alert alert-success" role="status">{{ session('success') }}</div>
                 @endif
                 @yield('content')

@@ -76,6 +76,11 @@ $('#sale-attachment-modal').on('show.bs.modal', async function (event) {
         viewer.src = saleAttachmentUrl;
         viewer.className = 'finance-attachment-preview';
         viewer.setAttribute(viewer.tagName === 'IFRAME' ? 'title' : 'alt', 'Lampiran penjualan');
+        if (viewer.tagName === 'IMG') {
+            viewer.addEventListener('error', () => {
+                preview.textContent = 'Server mengirim data, tetapi browser tidak dapat membaca gambar. Periksa log aplikasi untuk detail file.';
+            }, { once: true });
+        }
         const link = document.createElement('a');
         link.href = button.dataset.url;
         link.target = '_blank';

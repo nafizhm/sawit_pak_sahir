@@ -16,6 +16,7 @@ final class AttachmentStorage
         $legacyExists = $legacyDisk->exists($path);
         $disk = $attachmentsExists ? $attachmentsDisk : ($legacyExists ? $legacyDisk : $attachmentsDisk);
         $exists = $attachmentsExists || $legacyExists;
+        $absolutePath = $exists ? $disk->path($path) : null;
 
         Log::log($exists ? 'info' : 'warning', 'Attachment storage lookup', [
             'relative_path' => $path,
@@ -26,6 +27,7 @@ final class AttachmentStorage
             'selected_disk' => $attachmentsExists ? 'attachments' : ($legacyExists ? 'local' : 'attachments'),
             'size_bytes' => $exists ? $disk->size($path) : null,
             'mime_type' => $exists ? $disk->mimeType($path) : null,
+            'sha256' => $absolutePath && is_file($absolutePath) ? hash_file('sha256', $absolutePath) : null,
         ]);
 
         return $disk;

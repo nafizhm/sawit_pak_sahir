@@ -41,11 +41,25 @@ class HarvestSaleController extends Controller
         Gate::authorize('menu-access', ['harvest_sales', 'read']);
         $filters = $request->validate(['from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from']);
 
-        return view('admin.shipping-log', ['logs' => HarvestShippingLog::with('sale.harvest.worker')
+        return view('admin.shipping-log', ['logs' => HarvestShippingLog::with(['sale.harvest.worker', 'sale.harvest.plot'])
             ->whereHas('sale', fn (Builder $query) => $query->visibleTo($request->user()))
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->whereDate('recorded_at', '>=', $date))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->whereDate('recorded_at', '<=', $date))
             ->orderByDesc('recorded_at')->orderByDesc('id')->paginate(20)->withQueryString(), 'filters' => $filters]);
+    }
+
+    public function shippingInvoice(Request $request, int $log): View
+    {
+        Gate::authorize('menu-access', ['harvest_sales', 'read']);
+        $item = HarvestShippingLog::with(['sale.harvest.worker', 'sale.harvest.plot'])
+            ->whereHas('sale', fn (Builder $query) => $query->visibleTo($request->user()))
+            ->findOrFail($log);
+
+        return view('admin.shipping-invoice', [
+            'log' => $item,
+            'isCurrentShipment' => $item->action === 'shipped' && $item->sale->shipped_at !== null
+                && $item->id === (int) $item->sale->shippingLogs()->max('id'),
+        ]);
     }
 
     public function create(Request $request): RedirectResponse

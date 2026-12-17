@@ -52,6 +52,7 @@ class SalesRecapTest extends TestCase
             ->assertSee('data-url="'.route('harvest-sales.edit', $sale).'"', false)
             ->assertSee('data-master-delete="'.route('harvest-sales.destroy', $sale).'"', false)
             ->assertSee(route('worker-shares.show', $slip))
+            ->assertSee('href="'.route('worker-shares.show', $slip).'#screenshot"', false)
             ->assertSee('Konfirmasi Pengiriman')->assertSee('Dibayar Rp0')
             ->assertSee('master.js')->assertSee('harvest-sales.js')->assertSee('id="master-modal"', false)
             ->assertDontSee('Bayar &amp; Kirim', false);
@@ -64,11 +65,13 @@ class SalesRecapTest extends TestCase
     public function test_recap_read_permission_does_not_expose_write_actions(): void
     {
         $sale = HarvestSale::factory()->create();
+        $slip = WorkerShareSlip::factory()->create(['harvest_sale_id' => $sale->id, 'active_sale_id' => $sale->id]);
         $reader = User::factory()->create(['user_type' => 'admin', 'permissions' => ['harvest_sales' => ['read' => true]]]);
         $this->actingAs($reader)->get(route('sales-recap.index'))->assertOk()
             ->assertSee(route('harvest-sales.show', $sale))->assertSee(route('harvest-sales.invoice', $sale))
             ->assertDontSee('data-sale-shipping=', false)->assertDontSee('data-master-delete=', false)
             ->assertDontSee('Edit Penjualan')->assertDontSee('Bayar &amp; Kirim', false)
+            ->assertDontSee(route('worker-shares.show', $slip).'#screenshot')
             ->assertDontSee(route('plantation-analytics.index'));
         $this->patchJson(route('harvest-sales.shipping', $sale), ['is_shipped' => true])->assertForbidden();
         $this->get(route('harvest-sales.edit', $sale))->assertForbidden();

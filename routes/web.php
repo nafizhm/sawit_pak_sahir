@@ -61,6 +61,7 @@ Route::prefix('admin')->middleware(['auth', 'can:enter-application'])->group(fun
     Route::post('/utang-pekerja/{debt}/batal', [WorkerDebtController::class, 'cancel'])->whereNumber('debt')->name('worker-debts.cancel');
     Route::post('/pembayaran-utang/{payment}/batal', [WorkerDebtController::class, 'cancelPayment'])->whereNumber('payment')->name('worker-debts.cancel-payment');
     Route::get('/log-pengangkut', [HarvestSaleController::class, 'shippingLog'])->name('harvest-sales.shipping-log');
+    Route::get('/log-pengangkut/{log}/invoice', [HarvestSaleController::class, 'shippingInvoice'])->whereNumber('log')->name('harvest-sales.shipping-invoice');
     Route::get('/rekap-penjualan/ekspor/{format}', [SalesRecapController::class, 'export'])->whereIn('format', ['pdf', 'xlsx'])->name('sales-recap.export');
     Route::get('/rekap-penjualan', [SalesRecapController::class, 'index'])->name('sales-recap.index');
     Route::get('/penjualan-panen/{sale}/invoice', [HarvestSaleController::class, 'invoice'])->name('harvest-sales.invoice');

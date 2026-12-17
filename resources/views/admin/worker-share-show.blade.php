@@ -2,7 +2,7 @@
 @section('title', $slip->number)
 @section('section', 'Slip Bagi Hasil')
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('worker-share-detail.css') }}?v={{ filemtime(public_path('worker-share-detail.css')) }}">
+    <link rel="stylesheet" href="{{ asset('worker-share-detail.css') }}?v=20261217-2">
 @endpush
 @section('content')
 <div class="worker-share-detail">
@@ -45,4 +45,4 @@
 @endif
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('worker-shares.js') }}?v={{ filemtime(public_path('worker-shares.js')) }}"></script>@endpush
+@push('scripts')<script src="{{ asset('worker-shares.js') }}?v=20261217-3"></script>@endpush

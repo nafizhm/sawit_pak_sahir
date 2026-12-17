@@ -16,6 +16,7 @@
             @endforeach
         </select></div>
         <input type="hidden" name="month" value="{{ $month }}" data-finance-month>
+        @if($type)<input type="hidden" name="type" value="{{ $type }}">@endif
         <button class="btn btn-primary" type="submit">Tampilkan</button>
     </form>
     <script>
@@ -24,7 +25,7 @@
         });
     </script>
     <div class="alert alert-info">Buku kas ini memuat transaksi kas yang dicatat di sini, pembayaran pembeli, dan biaya kirim terkonfirmasi. Pencairan slip, kasbon, dan pergerakan stok dicatat pada buku masing-masing dan belum seluruhnya terhubung ke saldo kas ini.</div>
-    <div id="finance-content" class="finance-transactions-content" data-refresh-url="{{ route('finance.transactions.index', ['month' => $month]) }}">@include('admin.finance.transaction-list')</div>
+    <div id="finance-content" class="finance-transactions-content" data-refresh-url="{{ route('finance.transactions.index', ['month' => $month, 'type' => $type]) }}">@include('admin.finance.transaction-list')</div>
     @can('menu-access', ['finance_transactions', 'create'])
         <button class="btn btn-primary finance-add-button" type="button" data-toggle="modal" data-target="#finance-modal" data-url="{{ route('finance.transactions.create', ['date' => now()->format('Y-m-d')]) }}" aria-label="Tambah Transaksi" title="Tambah Transaksi"><i class="fas fa-plus" aria-hidden="true"></i></button>
     @endcan
@@ -37,3 +38,11 @@
     </div>
     @include('admin.finance.assets', ['usesDataTable' => false])
 @endsection
+@push('styles')
+    <style>
+        a.finance-total-filter { display: block; color: inherit; text-decoration: none; }
+        a.finance-total-filter:hover, a.finance-total-filter:focus-visible { border-color: var(--green); background: var(--pale); }
+        a.finance-total-filter[aria-current="true"] { border: 2px solid var(--green); background: var(--pale); }
+        .finance-total-filter small { display: block; margin-top: .35rem; color: var(--muted); font-size: .7rem; }
+    </style>
+@endpush

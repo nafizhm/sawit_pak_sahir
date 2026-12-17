@@ -23,15 +23,19 @@ class FinancialTransactionController extends Controller
     {
         Gate::authorize('menu-access', ['finance_transactions', 'read']);
         $month = $this->selectedMonth($request);
+        $type = $request->validate(['type' => ['nullable', Rule::in(array_keys(TransactionCategory::TYPES))]])['type'] ?? null;
         $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
         $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment'])
             ->whereBetween('transaction_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
             ->latest('transaction_date')->latest('id')->get();
         $income = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'income')->sum('amount');
         $expense = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'expense')->sum('amount');
+        if ($type !== null) {
+            $transactions = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === $type)->values();
+        }
 
         return view($request->ajax() ? 'admin.finance.transaction-list' : 'admin.finance.transactions', [
-            'month' => $month, 'transactions' => $transactions,
+            'month' => $month, 'type' => $type, 'transactions' => $transactions,
             'income' => $income, 'expense' => $expense, 'balance' => $income - $expense,
         ]);
     }

@@ -432,6 +432,10 @@
     width: 1%;
 }
 
+.worker-share-detail .slip-report .calculation-table td.shipping-destination {
+    white-space: normal;
+}
+
 .worker-share-detail .slip-report .deduction-details table {
     table-layout: fixed;
 }

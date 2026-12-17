@@ -10,7 +10,7 @@
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('worker-shares.*') ? 'active' : '' }}" href="{{ route('worker-shares.index') }}" @if(request()->routeIs('worker-shares.*')) aria-current="page" @endif><i class="nav-icon fas fa-file-invoice" aria-hidden="true"></i><p>Laporan Bagi Hasil</p></a></li>
         @endcan
         @can('menu-access', ['harvest_sales', 'read'])
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('harvest-sales.shipping-log') ? 'active' : '' }}" href="{{ route('harvest-sales.shipping-log') }}" @if(request()->routeIs('harvest-sales.shipping-log')) aria-current="page" @endif><i class="nav-icon fas fa-address-book" aria-hidden="true"></i><p>Log Pengangkut</p></a></li>
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('harvest-sales.shipping-log', 'harvest-sales.shipping-invoice') ? 'active' : '' }}" href="{{ route('harvest-sales.shipping-log') }}" @if(request()->routeIs('harvest-sales.shipping-log', 'harvest-sales.shipping-invoice')) aria-current="page" @endif><i class="nav-icon fas fa-address-book" aria-hidden="true"></i><p>Log Pengangkut</p></a></li>
         @endcan
         @can('menu-access', ['worker_debts', 'read'])
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('worker-debts.*') ? 'active' : '' }}" href="{{ route('worker-debts.index') }}" @if(request()->routeIs('worker-debts.*')) aria-current="page" @endif><i class="nav-icon fas fa-book" aria-hidden="true"></i><p>Kasbon / Cicilan Pekerja</p></a></li>

@@ -1,10 +1,11 @@
 <section class="finance-summary" aria-label="Ringkasan bulan {{ $month }}">
-    <div class="finance-total"><span>Pemasukan</span><strong class="text-primary">Rp {{ number_format($income, 0, ',', '.') }}</strong></div>
-    <div class="finance-total"><span>Pengeluaran</span><strong class="text-danger">Rp {{ number_format($expense, 0, ',', '.') }}</strong></div>
+    <a class="finance-total finance-total-filter" href="{{ route('finance.transactions.index', ['month' => $month, 'type' => 'income']) }}" @if($type === 'income') aria-current="true" @endif><span>Pemasukan</span><strong class="text-primary">Rp {{ number_format($income, 0, ',', '.') }}</strong><small>Lihat pemasukan</small></a>
+    <a class="finance-total finance-total-filter" href="{{ route('finance.transactions.index', ['month' => $month, 'type' => 'expense']) }}" @if($type === 'expense') aria-current="true" @endif><span>Pengeluaran</span><strong class="text-danger">Rp {{ number_format($expense, 0, ',', '.') }}</strong><small>Lihat pengeluaran</small></a>
     <div class="finance-total"><span>Saldo</span><strong class="{{ $balance < 0 ? 'text-danger' : 'text-primary' }}">Rp {{ number_format($balance, 0, ',', '.') }}</strong></div>
 </section>
 <section class="panel">
-    <div class="d-flex justify-content-between align-items-center mb-2"><h2>Daftar Transaksi</h2><span class="muted small">{{ $transactions->count() }} transaksi</span></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2"><h2>{{ $type === 'income' ? 'Daftar Pemasukan' : ($type === 'expense' ? 'Daftar Pengeluaran' : 'Daftar Transaksi') }}</h2><span class="muted small">{{ $transactions->count() }} transaksi</span></div>
+    @if($type)<p class="mb-3"><a href="{{ route('finance.transactions.index', ['month' => $month]) }}">Tampilkan semua transaksi</a></p>@endif
     <ul class="finance-records">
         @forelse($transactions as $transaction)
             <li class="finance-record">
@@ -23,6 +24,6 @@
                     </div>
                 </div>
             </li>
-        @empty<li class="empty py-4 text-center">Belum ada transaksi pada bulan ini.</li>@endforelse
+        @empty<li class="empty py-4 text-center">{{ $type === 'income' ? 'Belum ada pemasukan pada bulan ini.' : ($type === 'expense' ? 'Belum ada pengeluaran pada bulan ini.' : 'Belum ada transaksi pada bulan ini.') }}</li>@endforelse
     </ul>
 </section>

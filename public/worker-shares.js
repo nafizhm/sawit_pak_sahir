@@ -34,15 +34,25 @@ function closeSlipCapture() {
     captureButton?.setAttribute('aria-expanded', 'false');
     captureButton?.focus({ preventScroll: true });
     window.scrollTo(0, captureScrollPosition);
+    if (window.location.hash === '#screenshot') {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
 }
 
-captureButton?.addEventListener('click', () => {
+function openSlipCapture() {
+    if (!captureButton || document.body.classList.contains('slip-capture-mode')) { return; }
     captureScrollPosition = window.scrollY;
     document.body.classList.add('slip-capture-mode');
     captureButton.setAttribute('aria-expanded', 'true');
     captureCloseButton?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-});
+}
+
+captureButton?.addEventListener('click', openSlipCapture);
+
+if (window.location.hash === '#screenshot') {
+    openSlipCapture();
+}
 
 captureCloseButton?.addEventListener('click', closeSlipCapture);
 document.addEventListener('keydown', event => {

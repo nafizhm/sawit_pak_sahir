@@ -311,3 +311,226 @@
         font-size: .85rem;
     }
 }
+
+.worker-share-detail .slip-preview-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.worker-share-detail .slip-preview-toolbar p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+.worker-share-detail .slip-report {
+    width: 100%;
+    max-width: 520px;
+    margin-inline: auto;
+    padding: 16px;
+    border: 1px solid #dce5df;
+    border-top: 4px solid #286445;
+    border-radius: 8px;
+    background: #fff;
+    color: #253c33;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.worker-share-detail .slip-report-header {
+    margin-bottom: 10px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #dce5df;
+}
+
+.worker-share-detail .slip-report-header > span {
+    color: #286445;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .7px;
+}
+
+.worker-share-detail .slip-report-header h2 {
+    margin: 3px 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #183c2d;
+}
+
+.worker-share-detail .slip-report-header p {
+    margin: 0;
+    color: #65766e;
+    font-size: 10px;
+}
+
+.worker-share-detail .slip-report .slip-meta {
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 6px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+}
+
+.worker-share-detail .slip-report .people-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.worker-share-detail .slip-report .person-card {
+    padding: 8px;
+    border-radius: 5px;
+}
+
+.worker-share-detail .slip-report .slip-meta span,
+.worker-share-detail .slip-report .person-card span,
+.worker-share-detail .slip-report .payout-card span {
+    margin-bottom: 3px;
+    font-size: 10px;
+}
+
+.worker-share-detail .slip-report .slip-meta strong,
+.worker-share-detail .slip-report .person-card strong {
+    font-size: 12px;
+}
+
+.worker-share-detail .slip-report .person-card small,
+.worker-share-detail .slip-report .calculation-table small {
+    margin-top: 3px;
+    font-size: 10px;
+}
+
+.worker-share-detail .slip-report .status {
+    padding: 3px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+}
+
+.worker-share-detail .slip-report h3 {
+    margin-bottom: 5px;
+    font-size: 12px;
+}
+
+.worker-share-detail .slip-report .calculation-card,
+.worker-share-detail .slip-report .deduction-details {
+    margin-bottom: 10px;
+    overflow: visible;
+}
+
+.worker-share-detail .slip-report .calculation-table td,
+.worker-share-detail .slip-report .deduction-details td,
+.worker-share-detail .slip-report .deduction-details th {
+    padding: 6px;
+    font-size: 12px;
+}
+
+.worker-share-detail .slip-report .calculation-table td:last-child {
+    width: 1%;
+}
+
+.worker-share-detail .slip-report .deduction-details table {
+    table-layout: fixed;
+}
+
+.worker-share-detail .slip-report .deduction-details td:last-child {
+    white-space: normal;
+}
+
+.worker-share-detail .slip-report .payout-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.worker-share-detail .slip-report .payout-card {
+    padding: 8px;
+    border-radius: 5px;
+}
+
+.worker-share-detail .slip-report .payout-card strong {
+    font-size: 14px;
+}
+
+.worker-share-detail .slip-report .payout-worker {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.worker-share-detail .slip-report .payout-worker span {
+    margin: 0;
+    font-size: 12px;
+}
+
+.worker-share-detail .slip-report .payout-worker strong {
+    font-size: 20px;
+}
+
+.worker-share-detail .slip-report .document-note {
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.slip-capture-controls {
+    display: none;
+}
+
+body.slip-capture-mode {
+    background: #fff;
+}
+
+.slip-capture-mode .main-header,
+.slip-capture-mode .main-sidebar,
+.slip-capture-mode .main-footer,
+.slip-capture-mode .skip-link,
+.slip-capture-mode #sidebar-overlay,
+.slip-capture-mode #main > :not(.worker-share-detail),
+.slip-capture-mode .worker-share-detail > :not(.slip-report-panel),
+.slip-capture-mode .slip-report-panel > :not(.slip-report):not(.slip-capture-controls) {
+    display: none !important;
+}
+
+body.slip-capture-mode .content-wrapper {
+    margin: 0 !important;
+    background: #fff;
+    min-height: 100vh !important;
+}
+
+.slip-capture-mode .main-content {
+    padding: 8px;
+}
+
+.slip-capture-mode .worker-share-detail .slip-report-panel {
+    padding: 0;
+    margin: 0 !important;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+}
+
+.slip-capture-mode .slip-capture-controls {
+    display: block;
+    max-width: 520px;
+    margin: 20px auto 0;
+    text-align: center;
+    color: #65766e;
+    font-size: 11px;
+}
+
+@media (max-width: 575px) {
+    .worker-share-detail .slip-report-panel {
+        padding: 10px;
+    }
+
+    .worker-share-detail .slip-report {
+        padding: 10px;
+    }
+}

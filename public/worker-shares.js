@@ -23,3 +23,28 @@ document.querySelector('[data-reissue-form]')?.addEventListener('submit', functi
     if (!this.querySelector('[name="preview_token"]').value) { event.preventDefault(); return; }
     this.querySelector('[data-reissue-save]').disabled = true;
 });
+
+const captureButton = document.querySelector('[data-slip-capture]');
+const captureCloseButton = document.querySelector('[data-slip-capture-close]');
+let captureScrollPosition = 0;
+
+function closeSlipCapture() {
+    if (!document.body.classList.contains('slip-capture-mode')) { return; }
+    document.body.classList.remove('slip-capture-mode');
+    captureButton?.setAttribute('aria-expanded', 'false');
+    captureButton?.focus({ preventScroll: true });
+    window.scrollTo(0, captureScrollPosition);
+}
+
+captureButton?.addEventListener('click', () => {
+    captureScrollPosition = window.scrollY;
+    document.body.classList.add('slip-capture-mode');
+    captureButton.setAttribute('aria-expanded', 'true');
+    captureCloseButton?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+});
+
+captureCloseButton?.addEventListener('click', closeSlipCapture);
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { closeSlipCapture(); }
+});

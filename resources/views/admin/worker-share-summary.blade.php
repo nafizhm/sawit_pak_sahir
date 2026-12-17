@@ -13,9 +13,9 @@
     <table class="calculation-table"><tbody>
         <tr><td><strong>Hasil penjualan</strong><small>{{ number_format((float) $slip->quantity_kg, 2, ',', '.') }} kg × Rp{{ number_format($slip->unit_price, 0, ',', '.') }}/kg</small></td><td class="text-right">Rp{{ number_format($slip->gross_amount, 0, ',', '.') }}</td></tr>
         <tr><td>Biaya angkut bersama</td><td class="text-right">Rp{{ number_format($slip->shipping_amount, 0, ',', '.') }}</td></tr>
-        <tr class="share-row"><td><strong>Hak pekerja sebelum potongan (50%)</strong></td><td class="text-right"><strong>Rp{{ number_format($slip->worker_share, 0, ',', '.') }}</strong></td></tr>
-        <tr class="share-row"><td><strong>Bagian pemilik sebelum biaya pupuk (50%)</strong></td><td class="text-right"><strong>Rp{{ number_format($slip->owner_share, 0, ',', '.') }}</strong></td></tr>
-        <tr class="deduction-row"><td>Potongan cicilan pupuk / pestisida dan tunggakan</td><td class="text-right">− Rp{{ number_format($slip->fertilizer_deduction, 0, ',', '.') }}</td></tr>
+        <tr class="share-row"><td><strong>{{ ($compact ?? false) ? 'Hak pekerja (50%)' : 'Hak pekerja sebelum potongan (50%)' }}</strong></td><td class="text-right"><strong>Rp{{ number_format($slip->worker_share, 0, ',', '.') }}</strong></td></tr>
+        <tr class="share-row"><td><strong>{{ ($compact ?? false) ? 'Pemilik (50%), sebelum pupuk' : 'Bagian pemilik sebelum biaya pupuk (50%)' }}</strong></td><td class="text-right"><strong>Rp{{ number_format($slip->owner_share, 0, ',', '.') }}</strong></td></tr>
+        <tr class="deduction-row"><td>{{ ($compact ?? false) ? 'Cicilan pupuk / pestisida' : 'Potongan cicilan pupuk / pestisida dan tunggakan' }}</td><td class="text-right">− Rp{{ number_format($slip->fertilizer_deduction, 0, ',', '.') }}</td></tr>
         <tr class="deduction-row"><td>Potongan kasbon</td><td class="text-right">− Rp{{ number_format($slip->cash_advance_deduction, 0, ',', '.') }}</td></tr>
     </tbody></table>
 </section>
@@ -27,4 +27,8 @@
 @if(count($slip->deductions ?? []))
     <section class="deduction-details"><h3>Rincian potongan utang</h3><table><thead><tr><th>Jenis</th><th>Keterangan</th><th class="text-right">Nominal</th></tr></thead><tbody>@foreach($slip->deductions as $deduction)<tr><td>{{ $deduction['kind'] === 'fertilizer' ? 'Pupuk & pestisida' : 'Kasbon' }}</td><td>Utang #{{ $deduction['debt_id'] }} · {{ $deduction['description'] }}</td><td class="text-right">Rp{{ number_format($deduction['amount'], 0, ',', '.') }}</td></tr>@endforeach</tbody></table></section>
 @endif
+@if($compact ?? false)
+<p class="document-note">Bagian pemilik sebelum biaya pupuk. Status lunas berarti hak pekerja sudah dicairkan.</p>
+@else
 <p class="document-note">Porsi biaya pupuk pemilik dicatat terpisah pada buku siklus pupuk. Potongan utang diproses saat slip final diterbitkan. Status lunas pada slip berarti hak pekerja telah dicairkan; pembayaran pembeli dicatat terpisah.</p>
+@endif

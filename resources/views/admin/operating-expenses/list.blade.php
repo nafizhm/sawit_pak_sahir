@@ -8,7 +8,7 @@
                     <tr>
                         <td class="operating-narrow text-center">{{ $expenses->firstItem() + $loop->index }}</td>
                         <td class="operating-narrow">{{ $expense->transaction_date->format('d/m/Y') }}</td>
-                        <td><strong>{{ $expense->plot?->name ?? 'Umum / tanpa bidang' }}</strong><small class="d-block text-muted">@if($expense->supervisor){{ $expense->supervisor->name }}@endif</small></td>
+                        <td><strong>{{ $expense->plot?->name ?? 'Umum / tanpa bidang' }}</strong><small class="d-block text-muted">{{ $expense->worker_name ?? '—' }}</small></td>
                         <td><strong>{{ $expense->category->name }}</strong><span class="operating-description text-muted" title="{{ $expense->description }}">{{ $expense->description }}</span></td>
                         <td class="operating-narrow text-right text-danger font-weight-bold">Rp {{ number_format($expense->amount, 0, ',', '.') }}</td>
                         <td class="operating-narrow"><div class="operating-row-actions">

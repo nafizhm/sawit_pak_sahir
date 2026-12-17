@@ -7,6 +7,7 @@ use App\Models\FinancialTransaction;
 use App\Models\Plot;
 use App\Models\TransactionCategory;
 use App\Support\AttachmentStorage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -27,7 +28,16 @@ class FinancialTransactionController extends Controller
         $month = $this->selectedMonth($request);
         $type = $request->validate(['type' => ['nullable', Rule::in(array_keys(TransactionCategory::TYPES))]])['type'] ?? null;
         $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
-        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment', 'workerDebt'])
+        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment', 'workerDebt.worker'])
+            ->addSelect(['worker_name' => Assignment::query()
+                ->select('workers.name')
+                ->join('workers', 'workers.id', '=', 'assignments.worker_id')
+                ->whereColumn('assignments.plot_id', 'financial_transactions.plot_id')
+                ->whereColumn('assignments.starts_on', '<=', 'financial_transactions.transaction_date')
+                ->where(fn (Builder $assignments) => $assignments->whereNull('assignments.ends_on')
+                    ->orWhereColumn('assignments.ends_on', '>=', 'financial_transactions.transaction_date'))
+                ->orderByDesc('assignments.starts_on')
+                ->limit(1)])
             ->whereBetween('transaction_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
             ->latest('transaction_date')->latest('id')->get();
         $income = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'income')->sum('amount');

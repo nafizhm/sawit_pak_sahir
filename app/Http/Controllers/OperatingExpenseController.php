@@ -116,6 +116,15 @@ class OperatingExpenseController extends Controller
     private function query(User $user, bool $includeGeneral = false): Builder
     {
         $query = FinancialTransaction::with(['category', 'plot', 'supervisor', 'workerDebt'])
+            ->addSelect(['worker_name' => Assignment::query()
+                ->select('workers.name')
+                ->join('workers', 'workers.id', '=', 'assignments.worker_id')
+                ->whereColumn('assignments.plot_id', 'financial_transactions.plot_id')
+                ->whereColumn('assignments.starts_on', '<=', 'financial_transactions.transaction_date')
+                ->where(fn (Builder $assignments) => $assignments->whereNull('assignments.ends_on')
+                    ->orWhereColumn('assignments.ends_on', '>=', 'financial_transactions.transaction_date'))
+                ->orderByDesc('assignments.starts_on')
+                ->limit(1)])
             ->when(! $includeGeneral, fn (Builder $query) => $query->whereNotNull('plot_id'))
             ->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {

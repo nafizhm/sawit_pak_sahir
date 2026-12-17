@@ -32,7 +32,7 @@ class OperatingExpenseController extends Controller
         if (! empty($filters['worker_id'])) {
             $workers->firstWhere('id', $filters['worker_id']) ?? abort(404);
         }
-        $query = $this->query($request->user())->whereDate('transaction_date', '>=', $filters['date_from'])->whereDate('transaction_date', '<=', $filters['date_to'])
+        $query = $this->query($request->user(), includeGeneral: true)->whereDate('transaction_date', '>=', $filters['date_from'])->whereDate('transaction_date', '<=', $filters['date_to'])
             ->when($filters['worker_id'] ?? null, fn (Builder $query, $workerId) => $query->whereHas('plot.assignments', fn (Builder $assignments) => $assignments
                 ->where('worker_id', $workerId)
                 ->whereColumn('assignments.starts_on', '<=', 'financial_transactions.transaction_date')
@@ -97,7 +97,7 @@ class OperatingExpenseController extends Controller
     public function attachment(Request $request, int $expense): StreamedResponse
     {
         Gate::authorize('menu-access', ['operating_expenses', 'read']);
-        $item = $this->query($request->user())->findOrFail($expense);
+        $item = $this->query($request->user(), includeGeneral: true)->findOrFail($expense);
         abort_unless($item->attachment_path, 404);
         $disk = AttachmentStorage::readableDisk($item->attachment_path);
         abort_unless($disk->exists($item->attachment_path), 404);
@@ -110,9 +110,11 @@ class OperatingExpenseController extends Controller
         ], 'inline');
     }
 
-    private function query(User $user): Builder
+    private function query(User $user, bool $includeGeneral = false): Builder
     {
-        $query = FinancialTransaction::with(['category', 'plot', 'supervisor'])->whereNotNull('plot_id')->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
+        $query = FinancialTransaction::with(['category', 'plot', 'supervisor'])
+            ->when(! $includeGeneral, fn (Builder $query) => $query->whereNotNull('plot_id'))
+            ->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where('supervisor_id', $user->supervisor_id ?? 0);
         }

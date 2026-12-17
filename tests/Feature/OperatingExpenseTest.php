@@ -41,20 +41,21 @@ class OperatingExpenseTest extends TestCase
         $this->assertDatabaseMissing('financial_transactions', ['id' => $expense->id]);
     }
 
-    public function test_plot_and_date_range_filters_and_totals_apply_to_all_results(): void
+    public function test_worker_and_date_range_filters_include_general_expenses_only_without_worker_filter(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 8)->midDay());
         $this->actingAs(User::factory()->create(['is_super_admin' => true]));
         $plot = Plot::factory()->create();
         $other = Plot::factory()->create();
+        $assignment = Assignment::factory()->create(['plot_id' => $plot->id, 'starts_on' => '2026-11-01']);
         $category = TransactionCategory::factory()->create(['type' => 'expense']);
         FinancialTransaction::factory()->count(17)->create(['plot_id' => $plot->id, 'transaction_category_id' => $category->id, 'transaction_date' => '2026-12-07', 'amount' => 1000]);
         FinancialTransaction::factory()->create(['plot_id' => $other->id, 'transaction_category_id' => $category->id, 'transaction_date' => '2026-12-08', 'amount' => 5000, 'description' => 'Biaya bidang lain']);
         FinancialTransaction::factory()->create(['plot_id' => $plot->id, 'transaction_category_id' => $category->id, 'transaction_date' => '2026-11-30', 'amount' => 9000]);
         FinancialTransaction::factory()->create(['transaction_category_id' => $category->id, 'amount' => 100000]);
-        $this->get(route('operating-expenses.index'))->assertOk()->assertViewHas('total', 22000)->assertViewHas('count', 18);
-        $this->get(route('operating-expenses.index', ['plot_id' => $plot->id, 'date_from' => '2026-12-07', 'date_to' => '2026-12-07']))->assertOk()->assertViewHas('total', 17000)->assertViewHas('count', 17)->assertDontSee('Biaya bidang lain');
-        $this->get(route('operating-expenses.index', ['plot_id' => $plot->id, 'date_from' => '2026-11-30', 'date_to' => '2026-12-07']))->assertViewHas('total', 26000);
+        $this->get(route('operating-expenses.index'))->assertOk()->assertViewHas('total', 122000)->assertViewHas('count', 19);
+        $this->get(route('operating-expenses.index', ['worker_id' => $assignment->worker_id, 'date_from' => '2026-12-07', 'date_to' => '2026-12-07']))->assertOk()->assertViewHas('total', 17000)->assertViewHas('count', 17)->assertDontSee('Biaya bidang lain');
+        $this->get(route('operating-expenses.index', ['worker_id' => $assignment->worker_id, 'date_from' => '2026-11-30', 'date_to' => '2026-12-07']))->assertViewHas('total', 26000);
         $this->getJson(route('operating-expenses.index', ['date_from' => '2026-12-08', 'date_to' => '2026-12-01']))->assertUnprocessable()->assertJsonValidationErrors('date_to');
     }
 

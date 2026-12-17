@@ -8,5 +8,5 @@
         <script src="{{ asset('templates/plugins/datatables/jquery.dataTables.min.js') }}"></script>
         <script src="{{ asset('templates/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
     @endif
-    <script src="{{ asset('finance.js') }}"></script>
+    <script src="{{ asset('finance.js') }}?v=20261217-2"></script>
 @endpush

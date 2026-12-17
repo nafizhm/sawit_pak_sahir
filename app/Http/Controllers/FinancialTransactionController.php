@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Assignment;
 use App\Models\FinancialTransaction;
+use App\Models\Plot;
 use App\Models\TransactionCategory;
 use App\Support\AttachmentStorage;
 use Illuminate\Http\JsonResponse;
@@ -125,6 +127,7 @@ class FinancialTransactionController extends Controller
             'action' => $transaction->exists ? route('finance.transactions.update', $transaction) : route('finance.transactions.store'),
             'fields' => 'admin.finance.transaction-fields',
             'categories' => TransactionCategory::where('active', true)->orWhere('id', $transaction->transaction_category_id)->orderBy('type')->orderBy('name')->get(),
+            'plots' => Plot::where('active', true)->orWhere('id', $transaction->plot_id)->orderBy('name')->get(),
         ]);
     }
 
@@ -137,10 +140,11 @@ class FinancialTransactionController extends Controller
             'transaction_type' => ['required', Rule::in(array_keys(TransactionCategory::TYPES))],
             'transaction_date' => 'required|date_format:Y-m-d',
             'transaction_category_id' => 'required|integer|exists:transaction_categories,id',
+            'plot_id' => 'nullable|integer|exists:plots,id|prohibited_unless:transaction_type,expense',
             'amount' => 'required|integer|min:1|max:999999999999',
             'description' => 'required|string|max:500',
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
-        ], [], ['transaction_type' => 'jenis transaksi', 'transaction_date' => 'tanggal', 'transaction_category_id' => 'kategori', 'amount' => 'nominal', 'description' => 'keterangan', 'attachment' => 'lampiran']);
+        ], [], ['transaction_type' => 'jenis transaksi', 'transaction_date' => 'tanggal', 'transaction_category_id' => 'kategori', 'plot_id' => 'bidang', 'amount' => 'nominal', 'description' => 'keterangan', 'attachment' => 'lampiran']);
 
         $type = $data['transaction_type'];
         unset($data['transaction_type'], $data['attachment']);
@@ -173,6 +177,20 @@ class FinancialTransactionController extends Controller
                 if ($transaction->plot_id && $category->type !== 'expense') {
                     throw ValidationException::withMessages(['transaction_category_id' => 'Biaya operasional harus tetap menggunakan kategori pengeluaran.']);
                 }
+                $plotId = $type === 'expense' ? (array_key_exists('plot_id', $data) ? $data['plot_id'] : $transaction->plot_id) : null;
+                if ($plotId !== null) {
+                    $plot = Plot::lockForUpdate()->findOrFail($plotId);
+                    if (! $plot->active && $transaction->plot_id !== $plot->id) {
+                        throw ValidationException::withMessages(['plot_id' => 'Pilih bidang aktif.']);
+                    }
+                    if (! $transaction->exists || $transaction->plot_id !== $plot->id || $transaction->transaction_date->toDateString() !== $data['transaction_date']) {
+                        $transaction->supervisor_id = Assignment::where('plot_id', $plot->id)->onDate($data['transaction_date'])->first()?->supervisor_id;
+                    }
+                    $transaction->plot_id = $plot->id;
+                } else {
+                    $transaction->plot_id = null;
+                    $transaction->supervisor_id = null;
+                }
                 if (! $transaction->exists) {
                     $transaction->created_by = $request->user()->id;
                 }
@@ -181,7 +199,9 @@ class FinancialTransactionController extends Controller
                     $transaction->attachment_path = $newPath;
                     $transaction->attachment_mime = $file->getMimeType();
                 }
-                $transaction->fill($data)->save();
+                $values = $data;
+                unset($values['plot_id']);
+                $transaction->fill($values)->save();
             });
         } catch (Throwable $exception) {
             if ($newPath) {

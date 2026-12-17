@@ -30,6 +30,8 @@ function initializeTransactionForm(root) {
     }
     const options = [...category.options].filter((option) => option.value).map((option) => option.cloneNode(true));
     const categoryField = root.querySelector('#transaction-category-field');
+    const plotField = root.querySelector('#transaction-plot-field');
+    const plot = root.querySelector('#transaction-plot');
     const filterCategories = () => {
         const selected = category.value;
         const available = options.filter((option) => option.dataset.type === type.value);
@@ -38,6 +40,10 @@ function initializeTransactionForm(root) {
         categoryField.hidden = !type.value;
         category.disabled = !type.value;
         root.querySelector('[data-category-empty]').hidden = !type.value || available.length > 0;
+        if (plotField && plot) {
+            plotField.hidden = type.value !== 'expense';
+            plot.disabled = type.value !== 'expense';
+        }
     };
     type.addEventListener('change', filterCategories);
     filterCategories();

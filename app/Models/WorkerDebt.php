@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['worker_id', 'plot_id', 'supervisor_id', 'farm_input_movement_id', 'kind', 'issued_on', 'total_cost', 'principal', 'worker_name', 'description', 'request_token', 'created_by', 'cancelled_at', 'cancelled_by'])]
+#[Fillable(['worker_id', 'plot_id', 'supervisor_id', 'farm_input_movement_id', 'kind', 'issued_on', 'total_cost', 'principal', 'worker_name', 'description', 'request_token', 'created_by', 'cancelled_at', 'cancelled_by', 'attachment_path', 'attachment_mime'])]
 class WorkerDebt extends Model
 {
     /** @use HasFactory<WorkerDebtFactory> */
@@ -24,6 +25,11 @@ class WorkerDebt extends Model
     public function worker(): BelongsTo
     {
         return $this->belongsTo(Worker::class);
+    }
+
+    public function financialTransaction(): HasOne
+    {
+        return $this->hasOne(FinancialTransaction::class);
     }
 
     public function plot(): BelongsTo

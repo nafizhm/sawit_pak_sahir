@@ -15,22 +15,23 @@
 @can('menu-access', ['worker_debts', 'create'])
 <div class="mb-3"><button class="btn btn-success" type="button" data-toggle="modal" data-target="#worker-debt-create-modal">Input Pupuk 4 Bulan / Kasbon</button></div>
 <div class="modal fade" id="worker-debt-create-modal" tabindex="-1" aria-labelledby="worker-debt-create-title" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
-<form method="post" action="{{ route('worker-debts.store') }}">@csrf<input type="hidden" name="request_token" value="{{ \Illuminate\Support\Str::uuid() }}">
+<form method="post" action="{{ route('worker-debts.store') }}" enctype="multipart/form-data">@csrf<input type="hidden" name="request_token" value="{{ \Illuminate\Support\Str::uuid() }}">
 <div class="modal-header"><h2 class="modal-title h5" id="worker-debt-create-title">Input Pupuk 4 Bulan / Kasbon</h2><button class="close" type="button" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button></div>
 <div class="modal-body"><div class="form-row">
 <div class="form-group col-md-6"><label for="debt-worker">Pekerja</label><select class="form-control" id="debt-worker" name="worker_id" required><option value="">Pilih pekerja</option>@foreach($workers->where('active', true) as $worker)<option value="{{ $worker->id }}" @selected((string) old('worker_id', $filters['worker_id'] ?? '') === (string) $worker->id)>{{ $worker->name }}</option>@endforeach</select></div>
 <div class="form-group col-md-6"><label for="debt-kind">Jenis tagihan</label><select class="form-control" id="debt-kind" name="kind" required><option value="fertilizer" @selected(old('kind') === 'fertilizer')>Pupuk / Pestisida (50% dicicil 4 bulan)</option><option value="cash_advance" @selected(old('kind') === 'cash_advance')>Kasbon (seluruh nominal pinjaman)</option></select></div>
 <div class="form-group col-md-6"><label for="debt-issued">Tanggal Input</label><input class="form-control" id="debt-issued" name="issued_on" type="date" value="{{ old('issued_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></div>
 <div class="form-group col-md-6"><label for="debt-total">Total Biaya Pupuk / Nominal Kasbon (Rp)</label><input class="form-control" id="debt-total" name="total_cost" type="number" min="1" step="1" max="999999999999" value="{{ old('total_cost') }}" required></div>
-<div class="col-12"><p class="text-muted">Masukkan total biaya pupuk / pestisida secara manual sesuai harga pembelian. Sebesar 50% menjadi utang pekerja yang dicicil 4 bulan; 50% ditanggung pemilik.</p></div>
-<div class="form-group col-12"><label for="debt-description">Keterangan / Nama Siklus</label><input class="form-control" id="debt-description" name="description" maxlength="500" value="{{ old('description') }}" required></div>
+<div class="col-12"><p class="text-muted">Masukkan total seluruh belanja pada nota, termasuk jika terdiri dari beberapa jenis pupuk dan pestisida. Untuk pupuk/pestisida: 100% dicatat otomatis sebagai pengeluaran di Buku Kas dan Biaya Operasional; 50% menjadi utang pekerja yang dicicil 4 bulan, dan 50% ditanggung pemilik.</p></div>
+<div class="form-group col-12"><label for="debt-description">Keterangan / Nama Siklus</label><textarea class="form-control" id="debt-description" name="description" rows="3" maxlength="500" placeholder="Contoh: NPK, urea, dan pestisida sesuai nota pembelian" required>{{ old('description') }}</textarea></div>
+<div class="form-group col-12"><label for="debt-attachment">Lampiran foto nota (opsional)</label><input class="form-control-file" id="debt-attachment" name="attachment" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><small class="text-muted">Satu foto nota dapat memuat beberapa jenis barang. JPG, PNG, WebP, atau PDF; maksimal 5 MB.</small></div>
 </div><p class="text-muted small">Cicilan mulai bulan input. Setiap siklus terpisah. Saldo belum dibayar tidak dihapus saat tenor selesai. Potongan otomatis diproses saat slip final transaksi terpadu diterbitkan.</p></div>
 <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-dismiss="modal">Batal</button><button class="btn btn-primary">Simpan Tagihan</button></div></form>
 </div></div></div>
 @if($errors->any())<script>$(function () { $('#worker-debt-create-modal').modal('show'); });</script>@endif
 @endcan
 @forelse($debts as $debt)
-<section class="panel mb-3">
+<section class="panel mb-3" id="debt-{{ $debt->id }}">
 <div class="d-flex justify-content-between align-items-start"><div>
 <h2 class="h5">#{{ $debt->id }} {{ $debt->worker_name }} / {{ $debt->kind === 'fertilizer' ? 'Pupuk & Pestisida' : 'Kasbon' }}</h2>
 <p>{{ $debt->issued_on->format('d/m/Y') }} / {{ $debt->description }}</p></div>
@@ -38,8 +39,10 @@
 @if(!$debt->cancelled_at && $debt->balance() > 0)<button class="btn btn-sm btn-outline-primary" type="button" data-toggle="modal" data-target="#worker-debt-payment-{{ $debt->id }}">Catat Pembayaran Manual</button>@endif
 @endcan
 </div>
+@if($debt->attachment_path)<p><a class="btn btn-sm btn-outline-secondary" href="{{ route('worker-debts.attachment', $debt->id) }}" target="_blank" rel="noopener"><i class="fas fa-paperclip mr-1" aria-hidden="true"></i>Lihat Nota Pembelian</a></p>@endif
 <p>Total biaya: Rp{{ number_format($debt->total_cost, 0, ',', '.') }} | {{ $debt->kind === 'fertilizer' ? 'Porsi pekerja (50%)' : 'Pokok kasbon' }}: Rp{{ number_format($debt->principal, 0, ',', '.') }} | Sisa: <strong>Rp{{ number_format($debt->balance(), 0, ',', '.') }}</strong> <span class="badge badge-secondary">{{ $debt->status() }}</span></p>
 @if($debt->kind === 'fertilizer')
+@if($debt->financialTransaction)<p class="text-muted small">Pengeluaran otomatis di Buku Kas dan Biaya Operasional: Rp{{ number_format($debt->financialTransaction->amount, 0, ',', '.') }} (100% total nota).</p>@endif
 <p>Bulan berjalan: {{ $debt->tenorProgress() }}/4 | Porsi biaya pemilik: Rp{{ number_format($debt->total_cost - $debt->principal, 0, ',', '.') }}</p>
 @php($installmentBalances = $debt->installmentBalances())
 <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tenor</th><th>Bulan</th><th>Tagihan Terjadwal</th><th>Dibayar</th><th>Sisa Tagihan</th></tr></thead><tbody>@foreach($debt->installments as $installment)<tr><td>{{ $installment->sequence }}/4</td><td>{{ $installment->due_month->format('m/Y') }}</td><td>Rp{{ number_format($installment->amount, 0, ',', '.') }}</td><td>Rp{{ number_format($installmentBalances[$installment->id]['paid'], 0, ',', '.') }}</td><td>Rp{{ number_format($installmentBalances[$installment->id]['remaining'], 0, ',', '.') }}</td></tr>@endforeach</tbody></table></div>
@@ -58,7 +61,7 @@
 <div class="form-group col-md-3"><label for="notes-{{ $debt->id }}">Catatan</label><input class="form-control" id="notes-{{ $debt->id }}" name="notes" maxlength="500"></div>
 </div><p class="text-muted small">Catatan ini memperbarui saldo utang. Buku kas tidak dicatat otomatis.</p></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-dismiss="modal">Batal</button><button class="btn btn-primary">Simpan Pembayaran</button></div></form></div></div></div>
 @endif
-@if(!$debt->cancelled_at)<form class="mt-2" method="post" action="{{ route('worker-debts.cancel', $debt->id) }}">@csrf<button class="btn btn-sm btn-outline-danger">Batalkan Tagihan</button></form>@endif
+@if(!$debt->cancelled_at)<form class="mt-2" method="post" action="{{ route('worker-debts.cancel', $debt->id) }}">@csrf @if($debt->financialTransaction)<p class="text-muted small">Pembatalan tagihan ini juga membatalkan pengeluaran otomatisnya. Nota tetap tersimpan dalam riwayat.</p>@endif<button class="btn btn-sm btn-outline-danger">Batalkan Tagihan</button></form>@endif
 @endcan
 </section>
 @empty<section class="panel">Belum ada tagihan sesuai filter.</section>@endforelse

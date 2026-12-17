@@ -57,6 +57,7 @@ Route::prefix('admin')->middleware(['auth', 'can:enter-application'])->group(fun
     Route::post('/stok-pupuk/{movement}/pembalik', [FarmStockController::class, 'reverse'])->whereNumber('movement')->name('farm-stock.reverse');
     Route::get('/utang-pekerja', [WorkerDebtController::class, 'index'])->name('worker-debts.index');
     Route::post('/utang-pekerja', [WorkerDebtController::class, 'store'])->name('worker-debts.store');
+    Route::get('/utang-pekerja/{debt}/nota', [WorkerDebtController::class, 'attachment'])->whereNumber('debt')->name('worker-debts.attachment');
     Route::post('/utang-pekerja/{debt}/pembayaran', [WorkerDebtController::class, 'pay'])->whereNumber('debt')->name('worker-debts.pay');
     Route::post('/utang-pekerja/{debt}/batal', [WorkerDebtController::class, 'cancel'])->whereNumber('debt')->name('worker-debts.cancel');
     Route::post('/pembayaran-utang/{payment}/batal', [WorkerDebtController::class, 'cancelPayment'])->whereNumber('payment')->name('worker-debts.cancel-payment');

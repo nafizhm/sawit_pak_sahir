@@ -20,6 +20,11 @@ class FinancialTransaction extends Model
         return $this->hasOne(SalePayment::class);
     }
 
+    public function workerDebt(): BelongsTo
+    {
+        return $this->belongsTo(WorkerDebt::class);
+    }
+
     public function shippingSale(): BelongsTo
     {
         return $this->belongsTo(HarvestSale::class, 'harvest_sale_id');

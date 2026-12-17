@@ -13,7 +13,9 @@
                         <td class="operating-narrow text-right text-danger font-weight-bold">Rp {{ number_format($expense->amount, 0, ',', '.') }}</td>
                         <td class="operating-narrow"><div class="operating-row-actions">
                             @if($expense->attachment_path)<button class="btn btn-sm btn-outline-secondary" type="button" data-toggle="modal" data-target="#harvest-attachment-modal" data-url="{{ route('operating-expenses.attachment', $expense->id) }}" data-mime="{{ $expense->attachment_mime }}" title="Lihat lampiran" aria-label="Lihat lampiran"><i class="fas fa-paperclip" aria-hidden="true"></i></button>@endif
-                            @if($expense->plot_id)
+                            @if($expense->worker_debt_id)
+                                @can('menu-access', ['worker_debts', 'read'])<a class="btn btn-sm btn-outline-primary" href="{{ route('worker-debts.index', ['worker_id' => $expense->workerDebt->worker_id]) }}#debt-{{ $expense->worker_debt_id }}" title="Lihat tagihan pupuk pekerja" aria-label="Lihat tagihan pupuk pekerja"><i class="fas fa-leaf" aria-hidden="true"></i></a>@else<span class="text-muted small">Otomatis</span>@endcan
+                            @elseif($expense->plot_id)
                                 @can('menu-access', ['operating_expenses', 'update'])<button class="btn btn-sm btn-outline-primary" type="button" data-toggle="modal" data-target="#master-modal" data-url="{{ route('operating-expenses.edit', $expense->id) }}" title="Edit" aria-label="Edit"><i class="fas fa-pen" aria-hidden="true"></i></button>@endcan
                                 @can('menu-access', ['operating_expenses', 'delete'])<button class="btn btn-sm btn-outline-danger" type="button" data-master-delete="{{ route('operating-expenses.destroy', $expense->id) }}" data-name="{{ $expense->description }}" title="Hapus" aria-label="Hapus"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>@endcan
                             @else

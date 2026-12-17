@@ -27,7 +27,7 @@ class FinancialTransactionController extends Controller
         $month = $this->selectedMonth($request);
         $type = $request->validate(['type' => ['nullable', Rule::in(array_keys(TransactionCategory::TYPES))]])['type'] ?? null;
         $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
-        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment'])
+        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment', 'workerDebt'])
             ->whereBetween('transaction_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
             ->latest('transaction_date')->latest('id')->get();
         $income = $transactions->filter(fn (FinancialTransaction $transaction): bool => $transaction->category->type === 'income')->sum('amount');
@@ -77,6 +77,9 @@ class FinancialTransactionController extends Controller
         Gate::authorize('menu-access', ['finance_transactions', 'delete']);
         $path = DB::transaction(function () use ($transaction): ?string {
             $transaction = FinancialTransaction::lockForUpdate()->findOrFail($transaction->id);
+            if ($transaction->worker_debt_id !== null) {
+                throw ValidationException::withMessages(['transaction' => 'Kelola pengeluaran pupuk ini melalui tagihan pekerja agar utang dan buku kas tetap konsisten.']);
+            }
             if ($transaction->harvest_sale_id !== null) {
                 throw ValidationException::withMessages(['transaction' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
             }
@@ -162,6 +165,9 @@ class FinancialTransactionController extends Controller
             DB::transaction(function () use ($request, $transaction, $data, $type, $file, $newPath, &$oldPath): void {
                 $category = TransactionCategory::lockForUpdate()->findOrFail($data['transaction_category_id']);
                 $transaction = $transaction->exists ? FinancialTransaction::lockForUpdate()->findOrFail($transaction->id) : $transaction;
+                if ($transaction->worker_debt_id !== null) {
+                    throw ValidationException::withMessages(['transaction' => 'Kelola pengeluaran pupuk ini melalui tagihan pekerja agar utang dan buku kas tetap konsisten.']);
+                }
                 if ($transaction->exists && $transaction->harvest_sale_id !== null) {
                     throw ValidationException::withMessages(['transaction' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
                 }

@@ -79,6 +79,9 @@ class OperatingExpenseController extends Controller
         $item = $this->query($request->user())->findOrFail($expense);
         $path = DB::transaction(function () use ($request, $item): ?string {
             $item = $this->query($request->user())->lockForUpdate()->findOrFail($item->id);
+            if ($item->worker_debt_id !== null) {
+                throw ValidationException::withMessages(['expense' => 'Kelola pengeluaran pupuk ini melalui tagihan pekerja.']);
+            }
             if ($item->harvest_sale_id !== null) {
                 throw ValidationException::withMessages(['expense' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
             }
@@ -112,7 +115,7 @@ class OperatingExpenseController extends Controller
 
     private function query(User $user, bool $includeGeneral = false): Builder
     {
-        $query = FinancialTransaction::with(['category', 'plot', 'supervisor'])
+        $query = FinancialTransaction::with(['category', 'plot', 'supervisor', 'workerDebt'])
             ->when(! $includeGeneral, fn (Builder $query) => $query->whereNotNull('plot_id'))
             ->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
@@ -172,6 +175,9 @@ class OperatingExpenseController extends Controller
                 $category = TransactionCategory::lockForUpdate()->findOrFail($data['transaction_category_id']);
                 if ($item->exists) {
                     $item = $this->query($request->user())->lockForUpdate()->findOrFail($item->id);
+                    if ($item->worker_debt_id !== null) {
+                        throw ValidationException::withMessages(['expense' => 'Kelola pengeluaran pupuk ini melalui tagihan pekerja.']);
+                    }
                     if ($item->harvest_sale_id !== null) {
                         throw ValidationException::withMessages(['expense' => 'Kelola biaya kirim ini melalui status pengiriman di Penjualan Hasil Panen.']);
                     }

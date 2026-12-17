@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('templates/dist/css/adminlte.min.css') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('afikaagro-mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('admin-brand.css') }}">
-    <link rel="stylesheet" href="{{ asset('admin-content.css') }}">
+    <link rel="stylesheet" href="{{ asset('admin-content.css') }}?v={{ filemtime(public_path('admin-content.css')) }}">
     @stack('styles')
 </head>
 <body class="hold-transition sidebar-mini layout-fixed">

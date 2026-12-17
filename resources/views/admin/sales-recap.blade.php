@@ -46,7 +46,7 @@
     <section class="panel">
         <div class="table-responsive">
             <table class="table table-striped table-hover sales-recap-table mb-0">
-                <thead><tr><th scope="col">Transaksi</th><th scope="col">Pekerja / Bidang</th><th scope="col">Pembeli</th><th scope="col" class="text-right">Penjualan</th><th scope="col" class="text-right">Angkut</th><th scope="col">Pembayaran</th><th scope="col">Pengiriman</th><th scope="col" class="text-right">Aksi</th></tr></thead>
+                <thead><tr><th scope="col">Transaksi</th><th scope="col">Pekerja / Bidang</th><th scope="col" class="sales-recap-buyer">Pembeli</th><th scope="col" class="text-right">Penjualan</th><th scope="col" class="text-right">Angkut</th><th scope="col">Pembayaran</th><th scope="col">Pengiriman</th><th scope="col" class="text-right">Aksi</th></tr></thead>
                 <tbody>
                     @forelse($sales as $sale)
                         @php($shippingAmount = \App\Models\HarvestSale::calculateTotal((string) $sale->quantity_kg, $sale->shippingRate()))

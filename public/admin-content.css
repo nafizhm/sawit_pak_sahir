@@ -200,6 +200,7 @@ h1 { font-size: 1.8rem; letter-spacing: normal; }
 .sales-recap-table th:not(:nth-child(2)):not(:nth-child(3)), .sales-recap-table td:not(:nth-child(2)):not(:nth-child(3)) { width: 1%; white-space: nowrap; }
 .sales-recap-table .sales-recap-worker { min-width: 14rem; white-space: nowrap; }
 .sales-recap-table .sales-recap-buyer { min-width: 12rem; white-space: nowrap; }
+@media (max-width: 575px) { .sales-recap-table th.sales-recap-buyer, .sales-recap-table td.sales-recap-buyer { width: 1%; min-width: 0; padding-right: .1rem; padding-left: .1rem; } }
 .sales-recap-table strong { font-weight: 600; }
 .sales-recap-table .dropdown-menu { white-space: normal; }
 

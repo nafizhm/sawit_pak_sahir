@@ -186,7 +186,7 @@ class WorkerShareSlipController extends Controller
         if ($query->count() > 5000) {
             throw ValidationException::withMessages(['from' => 'Batasi rentang tanggal atau pekerja hingga maksimal 5.000 slip.']);
         }
-        $slips = $query->orderBy('sale_date')->orderBy('id')->get()->filter(fn (WorkerShareSlip $slip) => match ($filters['status']) {
+        $slips = $query->orderByDesc('sale_date')->orderByDesc('id')->get()->filter(fn (WorkerShareSlip $slip) => match ($filters['status']) {
             'unpaid' => $slip->status() === 'Belum Dibayar', 'partial' => $slip->status() === 'Dibayar Sebagian', 'paid' => $slip->status() === 'Lunas', default => true,
         })->values();
 

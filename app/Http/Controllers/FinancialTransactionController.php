@@ -28,7 +28,7 @@ class FinancialTransactionController extends Controller
         $month = $this->selectedMonth($request);
         $type = $request->validate(['type' => ['nullable', Rule::in(array_keys(TransactionCategory::TYPES))]])['type'] ?? null;
         $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
-        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment', 'workerDebt.worker'])
+        $transactions = FinancialTransaction::with(['category', 'plot', 'salePayment', 'workerDebt.worker', 'workerSharePayment'])
             ->addSelect(['worker_name' => Assignment::query()
                 ->select('workers.name')
                 ->join('workers', 'workers.id', '=', 'assignments.worker_id')
@@ -95,6 +95,9 @@ class FinancialTransactionController extends Controller
             }
             if ($transaction->salePayment()->exists()) {
                 throw ValidationException::withMessages(['transaction' => 'Kelola pembayaran ini melalui menu Penjualan Hasil Panen.']);
+            }
+            if ($transaction->workerSharePayment()->exists()) {
+                throw ValidationException::withMessages(['transaction' => 'Kelola pencairan ini melalui slip bagi hasil pekerja.']);
             }
             $path = $transaction->attachment_path;
             $transaction->delete();
@@ -183,6 +186,9 @@ class FinancialTransactionController extends Controller
                 }
                 if ($transaction->exists && $transaction->salePayment()->exists()) {
                     throw ValidationException::withMessages(['transaction' => 'Kelola pembayaran ini melalui menu Penjualan Hasil Panen.']);
+                }
+                if ($transaction->exists && $transaction->workerSharePayment()->exists()) {
+                    throw ValidationException::withMessages(['transaction' => 'Kelola pencairan ini melalui slip bagi hasil pekerja.']);
                 }
                 if (! $category->active && $transaction->transaction_category_id !== $category->id) {
                     throw ValidationException::withMessages(['transaction_category_id' => 'Pilih kategori aktif untuk transaksi baru.']);

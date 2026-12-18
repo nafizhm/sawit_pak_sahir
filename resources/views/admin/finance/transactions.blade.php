@@ -24,7 +24,7 @@
             this.querySelector('[data-finance-month]').value = this.querySelector('#finance-year').value + '-' + this.querySelector('#finance-month').value.padStart(2, '0');
         });
     </script>
-    <div class="alert alert-info">Buku kas ini memuat transaksi kas yang dicatat di sini, pembayaran pembeli, dan biaya kirim terkonfirmasi. Pencairan slip, kasbon, dan pergerakan stok dicatat pada buku masing-masing dan belum seluruhnya terhubung ke saldo kas ini.</div>
+    <div class="alert alert-info">Saldo kas memperhitungkan transaksi yang dicatat di sini, pembayaran pembeli, biaya kirim terkonfirmasi, dan pencairan slip bagi hasil berdasarkan tanggal pembayaran. Kasbon dan pergerakan stok dicatat pada buku masing-masing.</div>
     <div id="finance-content" class="finance-transactions-content" data-refresh-url="{{ route('finance.transactions.index', ['month' => $month, 'type' => $type]) }}">@include('admin.finance.transaction-list')</div>
     @can('menu-access', ['finance_transactions', 'create'])
         <button class="btn btn-primary finance-add-button" type="button" data-toggle="modal" data-target="#finance-modal" data-url="{{ route('finance.transactions.create', ['date' => now()->format('Y-m-d')]) }}" aria-label="Tambah Transaksi" title="Tambah Transaksi"><i class="fas fa-plus" aria-hidden="true"></i></button>

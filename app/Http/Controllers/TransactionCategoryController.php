@@ -50,6 +50,9 @@ class TransactionCategoryController extends Controller
         $data = $this->validateData($request, $category);
         DB::transaction(function () use ($category, $data): void {
             $category = TransactionCategory::lockForUpdate()->findOrFail($category->id);
+            if ($category->name !== $data['name'] && $category->transactions()->whereNotNull('worker_share_payment_id')->exists()) {
+                throw ValidationException::withMessages(['name' => 'Kategori pencairan bagi hasil tidak dapat diganti namanya.']);
+            }
             if ($category->type !== $data['type'] && $category->transactions()->exists()) {
                 throw ValidationException::withMessages(['type' => 'Jenis kategori yang sudah digunakan tidak dapat diubah.']);
             }

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FinancialTransaction;
 use App\Models\HarvestSale;
+use App\Models\TransactionCategory;
 use App\Models\User;
 use App\Models\Worker;
 use App\Models\WorkerSharePayment;
@@ -125,7 +127,19 @@ class WorkerShareSlipController extends Controller
             if ($item->cancelled_at || $data['paid_on'] < $item->sale_date->toDateString() || $data['amount'] > $item->balance()) {
                 throw ValidationException::withMessages(['amount' => 'Pencairan tidak boleh mendahului tanggal jual, melebihi sisa hak pekerja, atau untuk slip dibatalkan.']);
             }
-            WorkerSharePayment::create($data + ['worker_share_slip_id' => $item->id, 'created_by' => $request->user()->id]);
+            $payment = WorkerSharePayment::create($data + ['worker_share_slip_id' => $item->id, 'created_by' => $request->user()->id]);
+            $category = TransactionCategory::query()->where('name', TransactionCategory::WORKER_SHARE_PAYOUT)->lockForUpdate()->first();
+            if (! $category) {
+                $category = TransactionCategory::create(['name' => TransactionCategory::WORKER_SHARE_PAYOUT, 'type' => 'expense', 'active' => true]);
+            }
+            FinancialTransaction::create([
+                'transaction_category_id' => $category->id,
+                'transaction_date' => $payment->paid_on->toDateString(),
+                'amount' => $payment->amount,
+                'description' => 'Pencairan bagi hasil '.$item->number.' - '.$item->worker_name,
+                'created_by' => $request->user()->id,
+                'worker_share_payment_id' => $payment->id,
+            ]);
         }, 3);
 
         return back()->with('success', 'Pencairan pekerja berhasil dicatat.');
@@ -140,6 +154,7 @@ class WorkerShareSlipController extends Controller
             WorkerShareSlip::visibleTo($request->user())->lockForUpdate()->findOrFail($item->worker_share_slip_id);
             $item = WorkerSharePayment::lockForUpdate()->findOrFail($payment);
             if (! $item->cancelled_at) {
+                FinancialTransaction::where('worker_share_payment_id', $item->id)->delete();
                 $item->update(['cancelled_at' => now(), 'cancelled_by' => $request->user()->id, 'cancellation_reason' => $data['reason']]);
             }
         }, 3);

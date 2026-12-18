@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['transaction_category_id', 'transaction_date', 'amount', 'description'])]
+#[Fillable(['transaction_category_id', 'transaction_date', 'amount', 'description', 'created_by', 'worker_share_payment_id'])]
 class FinancialTransaction extends Model
 {
     /** @use HasFactory<FinancialTransactionFactory> */
@@ -18,6 +18,11 @@ class FinancialTransaction extends Model
     public function salePayment(): HasOne
     {
         return $this->hasOne(SalePayment::class);
+    }
+
+    public function workerSharePayment(): BelongsTo
+    {
+        return $this->belongsTo(WorkerSharePayment::class);
     }
 
     public function workerDebt(): BelongsTo

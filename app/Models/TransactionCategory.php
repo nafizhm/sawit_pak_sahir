@@ -16,6 +16,8 @@ class TransactionCategory extends Model
 
     public const TYPES = ['income' => 'Pemasukan', 'expense' => 'Pengeluaran'];
 
+    public const WORKER_SHARE_PAYOUT = 'Pencairan Bagi Hasil Pekerja';
+
     protected function casts(): array
     {
         return ['active' => 'boolean'];

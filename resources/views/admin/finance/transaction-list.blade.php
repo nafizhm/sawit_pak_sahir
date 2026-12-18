@@ -18,6 +18,8 @@
                         @if($transaction->attachment_path)<button class="btn btn-sm btn-outline-secondary" type="button" data-toggle="modal" data-target="#attachment-modal" data-url="{{ route('finance.transactions.attachment', $transaction) }}" data-mime="{{ $transaction->attachment_mime }}" title="Lihat lampiran" aria-label="Lihat lampiran"><i class="fas fa-paperclip" aria-hidden="true"></i></button>@endif
                         @if($transaction->worker_debt_id)
                             @can('menu-access', ['worker_debts', 'read'])<a class="btn btn-sm btn-outline-primary" href="{{ route('worker-debts.index', ['worker_id' => $transaction->workerDebt->worker_id]) }}#debt-{{ $transaction->worker_debt_id }}">Tagihan Pupuk</a>@else<span class="muted small">Dari tagihan pupuk</span>@endcan
+                        @elseif($transaction->workerSharePayment)
+                            <span class="muted small">Dari pencairan slip bagi hasil</span>
                         @elseif(!$transaction->salePayment)
                             @can('menu-access', ['finance_transactions', 'update'])<button class="btn btn-sm btn-outline-primary" type="button" data-toggle="modal" data-target="#finance-modal" data-url="{{ route('finance.transactions.edit', $transaction) }}">Edit</button>@endcan
                             @can('menu-access', ['finance_transactions', 'delete'])<button class="btn btn-sm btn-outline-danger" type="button" data-finance-delete="{{ route('finance.transactions.destroy', $transaction) }}" data-name="{{ $transaction->description }}">Hapus</button>@endcan

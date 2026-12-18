@@ -126,6 +126,7 @@ class OperatingExpenseController extends Controller
                 ->orderByDesc('assignments.starts_on')
                 ->limit(1)])
             ->when(! $includeGeneral, fn (Builder $query) => $query->whereNotNull('plot_id'))
+            ->whereNull('worker_share_payment_id')
             ->whereHas('category', fn (Builder $query) => $query->where('type', 'expense'));
         if (! $user->is_super_admin && $user->user_type === 'pengawas') {
             $query->where('supervisor_id', $user->supervisor_id ?? 0);
@@ -156,7 +157,8 @@ class OperatingExpenseController extends Controller
         return view('admin.operating-expenses.modal', [
             'item' => $item,
             'plots' => $this->plots($request->user())->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $item->plot_id))->orderBy('name')->get(),
-            'categories' => TransactionCategory::where('type', 'expense')->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $item->transaction_category_id))->orderBy('name')->get(),
+            'categories' => TransactionCategory::where('type', 'expense')->where('name', '!=', TransactionCategory::WORKER_SHARE_PAYOUT)
+                ->where(fn (Builder $query) => $query->where('active', true)->orWhere('id', $item->transaction_category_id))->orderBy('name')->get(),
         ]);
     }
 
@@ -196,6 +198,9 @@ class OperatingExpenseController extends Controller
                 }
                 if ($category->type !== 'expense' || (! $category->active && $item->transaction_category_id !== $category->id)) {
                     throw ValidationException::withMessages(['transaction_category_id' => 'Pilih kategori pengeluaran yang aktif.']);
+                }
+                if ($category->name === TransactionCategory::WORKER_SHARE_PAYOUT) {
+                    throw ValidationException::withMessages(['transaction_category_id' => 'Pencairan bagi hasil dicatat melalui slip pekerja, bukan biaya operasional.']);
                 }
                 if (! $item->exists || $item->plot_id !== $plot->id || $item->transaction_date->toDateString() !== $data['transaction_date']) {
                     $assignment = Assignment::where('plot_id', $plot->id)->onDate($data['transaction_date'])->first();

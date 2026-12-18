@@ -28,7 +28,7 @@
 @if(!$slip->cancelled_at && $slip->balance() > 0)
 <section class="panel mb-3"><div class="slip-section-heading"><div><h2 class="h5">Catat Pencairan</h2><p class="text-muted small">Simpan setelah pekerja menerima uang. Pengeluaran otomatis dicatat di buku kas dan tidak masuk biaya operasional.</p></div></div><form method="post" action="{{ route('worker-shares.pay', $slip->id) }}">@csrf<input type="hidden" name="request_token" value="{{ \Illuminate\Support\Str::uuid() }}"><div class="form-row">
 <div class="form-group col-md-3"><label for="share-paid-on">Tanggal Bayar</label><input class="form-control" id="share-paid-on" name="paid_on" type="date" min="{{ $slip->sale_date->toDateString() }}" max="{{ today()->toDateString() }}" value="{{ old('paid_on', today()->toDateString()) }}" required></div>
-<div class="form-group col-md-3"><label for="share-amount">Nominal (Rp)</label><input class="form-control" id="share-amount" name="amount" type="number" min="1" max="{{ $slip->balance() }}" step="1" value="{{ old('amount', $slip->balance()) }}" required></div>
+<div class="form-group col-md-3"><label for="share-amount">Nominal (Rp)</label><input class="form-control" id="share-amount" name="amount" type="text" inputmode="numeric" data-rupiah-input maxlength="15" pattern="[0-9]+(\.[0-9]{3})*" value="{{ number_format((int) old('amount', $slip->balance()), 0, ',', '.') }}" placeholder="Contoh: 825.000" autocomplete="off" required></div>
 <div class="form-group col-md-3"><label for="share-method">Metode</label><select class="form-control" id="share-method" name="method"><option value="cash" @selected(old('method', 'cash') === 'cash')>Tunai</option><option value="transfer" @selected(old('method') === 'transfer')>Transfer</option></select></div>
 <div class="form-group col-md-3"><label for="share-reference">Referensi (opsional)</label><input class="form-control" id="share-reference" name="reference" maxlength="255" value="{{ old('reference') }}"></div>
 </div><button class="btn btn-primary">Simpan Pencairan</button></form></section>
@@ -45,4 +45,4 @@
 @endif
 </div>
 @endsection
-@push('scripts')<script src="{{ asset('worker-shares.js') }}?v=20261217-3"></script>@endpush
+@push('scripts')<script src="{{ asset('operating-expenses.js') }}?v={{ filemtime(public_path('operating-expenses.js')) }}"></script><script src="{{ asset('worker-shares.js') }}?v=20261217-3"></script>@endpush
